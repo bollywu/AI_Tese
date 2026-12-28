@@ -122,6 +122,7 @@ async def run_mr_loop(
     split_by: str | None = None,
     skip_scan: bool = False,
     skip_coverage: bool = False,
+    quality_summary: dict | None = None,
     quiet: bool = False,
 ) -> dict:
     """MR incremental-loop main entry.
@@ -154,6 +155,9 @@ async def run_mr_loop(
         "thresholds": {"func_pct": func_target, "cond_pct": cond_target},
         "coverage_batches": [], "scan": None,
     }
+    if quality_summary is not None:
+        summary["quality"] = quality_summary
+
 
     # ── [M0] diff extraction ───────────────────────────────────
     print("▶ [M0] diff 提取（CodeGraph 行区间归因）")
@@ -357,6 +361,11 @@ def _write_mr_report(cfg: ProjectConfig, summary: dict, ex: diffextract.DiffExtr
             L.append("")
     elif summary.get("exit_reason") == "no_changed_functions":
         L += ["## 覆盖轨结果", "", "无可信变更函数，未运行。", ""]
+
+    if summary.get("quality"):
+        from .quality import render
+        L += ["关联的独立质量记录（不改变覆盖率判定）", summary["quality"]["run_id"],
+              render(summary["quality"])]
 
     # scan track
     if scan_result is not None:

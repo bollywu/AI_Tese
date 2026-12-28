@@ -97,3 +97,9 @@ def run(cfg, args):
     print(folder.name)
     print(render(data))
     return EXIT[data["status"]]
+
+
+def lookup(runs, run_id):
+    if not re.fullmatch(r"Q_[a-f0-9]{32}", run_id):
+        return None
+    return read_summary(runs / run_id)

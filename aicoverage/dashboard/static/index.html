@@ -73,8 +73,8 @@ function badge(status, type) {
   let cls = "b-type";
   if (type === "analyze") cls = "b-analyze";
   else if (/running/.test(s)) cls = "b-running";
-  else if (/done|success|met/.test(s)) cls = "b-done";
-  else if (/partial|skipped/.test(s)) cls = "b-partial";
+  else if (/done|success|met|passed/.test(s)) cls = "b-done";
+  else if (/partial|skipped|incomplete/.test(s)) cls = "b-partial";
   else if (/error|fail|unknown/.test(s)) cls = "b-error";
   return `<span class="badge ${cls}">${esc(s)}</span>`;
 }
@@ -99,6 +99,7 @@ function fmtUsage(r) {
 }
 
 function fmtIter(r) {
+  if (r.checks != null) return r.checks + " 项";
   if (r.type === "mr") return r.batch_count != null ? `${r.batch_count} 批` : "—";
   if (r.current_iter == null) return "—";
   return `${r.current_iter}${r.max_iter ? " / " + r.max_iter : ""}`;
@@ -121,7 +122,7 @@ async function load() {
 function render(runs) {
   const tb = $("#rows");
   if (!runs.length) {
-    tb.innerHTML = '<tr><td colspan="9" class="empty">暂无 run（先执行 aicov loop / aicov mr）</td></tr>';
+    tb.innerHTML = '<tr><td colspan="9" class="empty">暂无 run（先执行 aicov scan / aicov loop / aicov mr）</td></tr>';
     return;
   }
   tb.innerHTML = runs.map(r => `
@@ -130,11 +131,11 @@ function render(runs) {
       <td><span class="badge b-type">${esc(r.type)}</span></td>
       <td>${badge(r.status, r.type)}</td>
       <td class="muted">${esc(r.exit_reason || "—")}</td>
-      <td class="mono">${fmtIter(r)}</td>
-      <td class="mono">${fmtCov(r)}</td>
-      <td class="mono">${fmtUsage(r)}</td>
+      <td class="mono">${esc(fmtIter(r))}</td>
+      <td class="mono">${esc(fmtCov(r))}</td>
+      <td class="mono">${esc(fmtUsage(r))}</td>
       <td class="muted">${esc((r.created_at || "").replace("T", " ").slice(0, 19) || "—")}</td>
-      <td class="mono">${fmtDur(r.duration_sec)}</td>
+      <td class="mono">${esc(fmtDur(r.duration_sec))}</td>
     </tr>`).join("");
   tb.querySelectorAll("tr[data-id]").forEach(tr =>
     tr.addEventListener("click", () => showDetail(tr.dataset.id)));
