@@ -119,8 +119,10 @@ def main() -> int:
     scan.add_argument("--diagnostics", type=Path)
     scan.add_argument("--previous", type=Path)
 
+    security = sub.add_parser("security", help="隔离的合成安全回归")
+    security.add_argument("--image-id", help="本地质量镜像 ID (sha256:...)")
     args = parser.parse_args()
-    if args.command in {"scan"}:
+    if args.command in {"scan", "security"}:
         from .quality import run
         cfg = (load_config(args.config) if args.config or Path("aicoverage.toml").exists()
                else ProjectConfig.minimal(Path.cwd()))

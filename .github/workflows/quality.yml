@@ -31,3 +31,7 @@ jobs:
           if [[ "$BASE" =~ ^0+$ ]]; then BASE=57e29aa; fi
           python scripts/check_history.py "$(git merge-base "$BASE" "$TIP")" "$TIP"
       - run: python -m pytest -q -rs
+      - name: Build isolated synthetic fixture
+        run: docker build -f docker/quality.Dockerfile -t aicov-quality:ci .
+      - name: Verify isolated policies
+        run: python -m aicoverage security --image-id "$(docker image inspect -f '{{.Id}}' aicov-quality:ci)"

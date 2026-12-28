@@ -83,11 +83,16 @@ def _path_matches(path_str: str, allowed: list[Path]) -> bool:
             return True   # relative-path write targets are under cwd; conservatively allow
         p = p.resolve()
         for root in allowed:
-            if str(p).startswith(str(root)):
+            if p.is_relative_to(root.resolve()):
                 return True
         return False
     except (OSError, RuntimeError):
         return False
+
+
+def report_allowed(agent_name: str, file_path: str) -> bool:
+    names = {"verify-agent": _VERIFY_WRITABLE, "scan-agent": _SCAN_WRITABLE}
+    return Path(file_path).name in names.get(agent_name, ())
 
 
 def make_security_hooks(agent_name: str, cfg: ProjectConfig):
@@ -150,14 +155,14 @@ def make_security_hooks(agent_name: str, cfg: ProjectConfig):
 
         # verify-agent may only write verify_report.json
         if agent_name == "verify-agent":
-            if Path(file_path).name not in _VERIFY_WRITABLE:
+            if not report_allowed(agent_name, file_path):
                 return {"decision": "block",
                         "reason": "verify-agent 是只读审查角色，只能写 verify_report.json。"}
             return {}
 
         # scan-agent may only write scan_issues.json
         if agent_name == "scan-agent":
-            if Path(file_path).name not in _SCAN_WRITABLE:
+            if not report_allowed(agent_name, file_path):
                 return {"decision": "block",
                         "reason": "scan-agent 是只读扫描角色，只能写 scan_issues.json。"}
             return {}
