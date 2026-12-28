@@ -2,8 +2,8 @@
 import subprocess
 import sys
 
-from detect_secrets.core.scan import scan_line
-from detect_secrets.settings import default_settings
+from detect_secrets.core.scan import scan_diff
+from detect_secrets.settings import default_settings, get_settings
 
 
 def git(*args):
@@ -17,14 +17,14 @@ def check(base, head):
     commits = git("rev-list", base + ".." + head).splitlines()
     hits = 0
     with default_settings():
+        # Historical paths may no longer exist in the checkout.
+        get_settings().disable_filters("detect_secrets.filters.common.is_invalid_file")
         for sha in commits:
             patch = git("show", "--format=", "--diff-merges=first-parent", "--no-ext-diff",
                         "--no-textconv", "--no-renames", "--unified=0", sha.decode())
-            for line in patch.splitlines():
-                if line.startswith(b"Binary files "):
-                    raise ValueError("Binary change requires separate review")
-                if line.startswith(b"+"):
-                    hits += int(any(scan_line(line[1:].decode("utf-8"))))
+            if any(row.startswith(b"Binary files ") for row in patch.splitlines()):
+                raise ValueError("Binary change requires separate review")
+            hits += sum(1 for _ in scan_diff(patch.decode("utf-8")))
     print(f"History: {len(commits)} commits, {hits} flagged lines")
     return int(bool(hits))
 
