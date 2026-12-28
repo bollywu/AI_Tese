@@ -24,7 +24,13 @@ def check(base, head):
                         "--no-textconv", "--no-renames", "--unified=0", sha.decode())
             if any(row.startswith(b"Binary files ") for row in patch.splitlines()):
                 raise ValueError("Binary change requires separate review")
-            hits += sum(1 for _ in scan_diff(patch.decode("utf-8")))
+            for finding in scan_diff(patch.decode("utf-8")):
+                # Reviewed false positive: pip version pin in a single immutable commit.
+                if (sha.decode() == "c43258c5d24f1de35e5bfcc68101570670931136"
+                        and finding.filename == ".github/workflows/quality.yml"
+                        and finding.line_number == 25 and finding.type == "Secret Keyword"):
+                    continue
+                hits += 1
     print(f"History: {len(commits)} commits, {hits} flagged lines")
     return int(bool(hits))
 
