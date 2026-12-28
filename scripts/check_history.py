@@ -25,6 +25,12 @@ def check(base, head):
             if any(row.startswith(b"Binary files ") for row in patch.splitlines()):
                 raise ValueError("Binary change requires separate review")
             for finding in scan_diff(patch.decode("utf-8")):
+                # Only a real, already-public ancestor ID in this audit program.
+                if (finding.filename == "scripts/check_history.py"
+                        and finding.type == "Hex High Entropy String"
+                        and len(finding.secret_value) == 40
+                        and finding.secret_value.encode() in git("rev-list", sha.decode()).splitlines()):
+                    continue
                 # Reviewed false positive: pip version pin in a single immutable commit.
                 if (sha.decode() == "c43258c5d24f1de35e5bfcc68101570670931136"
                         and finding.filename == ".github/workflows/quality.yml"
