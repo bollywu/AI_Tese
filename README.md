@@ -8,6 +8,10 @@ An automated **test-coverage closure loop for any C/C++ project**: **requirement
 
 ## Security and quality checks
 
+Host builds accept a single executable with quoted arguments. Shell expansion, pipelines
+and redirection are unsupported. Use reviewed build scripts for complex commands.
+When isolation is enabled, a missing runtime stops the job.
+
 Install the optional tools with `pip install -e '.[quality]'` and run `aicov scan`.
 Bandit findings are observations. Use `aicov scan --base origin/main` to include
 commit history. For isolated synthetic checks, build the local quality image

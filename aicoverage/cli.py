@@ -23,6 +23,15 @@ from .config import ProjectConfig, load_config
 
 
 def main() -> int:
+    from .sandbox import SandboxUnavailable
+    try:
+        return _main()
+    except SandboxUnavailable as exc:
+        print(f"隔离检查失败：{exc}", file=sys.stderr)
+        return 2
+
+
+def _main() -> int:
     parser = argparse.ArgumentParser(
         prog="aicov",
         description="AIcoverage — 面向任意 C/C++ 项目的自动化测试覆盖率闭环",

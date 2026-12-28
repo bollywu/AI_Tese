@@ -55,11 +55,11 @@ class TestHostSandbox:
         assert res.rc == 0 and "hello" in res.log and res.backend == "host"
 
     def test_nonzero_rc_preserved(self, tmp_path):
-        res = HostSandbox().run("exit 3", cwd=tmp_path, timeout=30)
+        res = HostSandbox().run(f'\x22{sys.executable}\x22 -c "raise SystemExit(3)"', cwd=tmp_path, timeout=30)
         assert res.rc == 3
 
     def test_env_passed(self, tmp_path):
-        res = HostSandbox().run("echo $AICOV_PROBE", cwd=tmp_path, timeout=30,
+        res = HostSandbox().run(f"""'{sys.executable}' -c "import os; print(os.getenv('AICOV_PROBE'))" """, cwd=tmp_path, timeout=30,
                                 env={"AICOV_PROBE": "xyz"})
         assert "xyz" in res.log
 
@@ -70,12 +70,12 @@ class TestGetSandbox:
         # runtime 探测被禁用模拟不可用也不影响：enabled=False 直接 Host
         assert get_sandbox(cfg).name == "host"
 
-    def test_enabled_but_unavailable_degrades(self, tmp_path, monkeypatch):
+    def test_enabled_but_unavailable_stops(self, tmp_path, monkeypatch):
         import aicoverage.sandbox as sb
         cfg = _mk_cfg(tmp_path, sandbox_enabled=True)
         monkeypatch.setattr(sb, "detect_runtime", lambda *a, **k: None)
-        s = sb.get_sandbox(cfg)
-        assert s.name == "host" and not is_isolated(s)
+        with pytest.raises(sb.SandboxUnavailable):
+            sb.get_sandbox(cfg)
 
     def test_enabled_with_runtime(self, tmp_path, monkeypatch):
         import aicoverage.sandbox as sb
@@ -84,11 +84,12 @@ class TestGetSandbox:
         s = sb.get_sandbox(cfg)
         assert isinstance(s, DockerSandbox) and s.name == "docker" and is_isolated(s)
 
-    def test_runtime_pref_host_wins(self, tmp_path, monkeypatch):
+    def test_host_conflicts_with_enabled(self, tmp_path, monkeypatch):
         import aicoverage.sandbox as sb
         cfg = _mk_cfg(tmp_path, sandbox_enabled=True, sandbox_runtime="host")
         monkeypatch.setattr(sb, "detect_runtime", lambda *a, **k: "docker")
-        assert sb.get_sandbox(cfg).name == "host"
+        with pytest.raises(sb.SandboxUnavailable):
+            sb.get_sandbox(cfg)
 
 
 class TestDockerArgv:
@@ -219,14 +220,12 @@ class TestAgentShims:
         shims2 = sb.ensure_agent_shims(cfg2)
         assert (shims2 / "mycc").exists() and not (shims2 / "gcc").exists()
 
-    def test_interactive_argv_uses_env_cmd_not_stdin(self, tmp_path):
-        """run_pipe 模式：命令经 AICOV_SHIM_CMD 环境变量传入，stdin 留给真实命令。"""
+    def test_interactive_argv_preserves_parameters(self, tmp_path):
         s = DockerSandbox(_mk_cfg(tmp_path), runtime="docker")
-        argv = s.build_argv(cwd=tmp_path, env={}, network=False, cmd='gcc -c "a b.c"')
-        joined = " ".join(argv)
-        assert '-e AICOV_SHIM_CMD=gcc -c "a b.c"' in joined
-        assert argv[-3:] == ["bash", "-c", 'eval "$AICOV_SHIM_CMD"']
-        assert argv[-2:] != ["bash", "-s"]
+        argv = s.build_argv(cwd=tmp_path, env={"AICOV_PRIVATE": "sentinel"}, network=False,
+                            cmd='gcc -c "a b.c"')
+        assert argv[-3:] == ["gcc", "-c", "a b.c"]
+        assert "sentinel" not in " ".join(argv)
 
     def test_runner_env_injects_shim_path(self, tmp_path, monkeypatch):
         """AgentRunner._build_env：沙箱启用时 PATH 前置 shim 目录 + PYTHONPATH。"""
@@ -252,25 +251,25 @@ class TestAgentShims:
         env = AgentRunner(cfg)._build_env()
         assert env["PATH"] == "/usr/bin"
 
-    def test_shim_falls_back_to_host_when_not_isolated(self, tmp_path, monkeypatch):
-        """沙箱不可用时，shim 入口 execvp 回退宿主机原样执行。"""
+    def test_shim_never_runs_on_host(self, tmp_path, monkeypatch):
         import aicoverage.sandbox_shim as shim
+        monkeypatch.setattr(shim, "load_config", lambda *_: _mk_cfg(tmp_path))
+        assert shim.main(["gcc", "-v"]) == 125
 
-        ran: list[list[str]] = []
 
-        def fake_execvp(name, argv):
-            ran.append(list(argv))
-            raise IndexError("模拟 execvp 不返回（真实场景进程已被替换）")
+@pytest.mark.parametrize("cmd", ["", "echo one && echo two", "echo one|cat", "echo one >file",
+                                 "echo first\necho next", 'echo "broken'])
+def test_host_rejects_shell_syntax(cmd, tmp_path, monkeypatch):
+    import aicoverage.sandbox as sb
+    from aicoverage.build import run_shell
+    monkeypatch.setattr(sb.subprocess, "run", lambda *a, **kw: pytest.fail("process started"))
+    assert run_shell(cmd, tmp_path)[0] == 126
 
-        monkeypatch.setattr(shim, "load_config",
-                            lambda *a, **k: _mk_cfg(tmp_path, sandbox_enabled=True))
-        monkeypatch.setattr(shim, "get_sandbox",
-                            lambda cfg: __import__("aicoverage.sandbox",
-                                                   fromlist=["HostSandbox"]).HostSandbox())
-        monkeypatch.setattr(shim.os, "execvp", fake_execvp)
-        with pytest.raises(IndexError):
-            shim.main(["gcc", "-v"])
-        assert ran and ran[0][:2] == ["gcc", "-v"]
+
+def test_host_passes_literal_flags(tmp_path):
+    from aicoverage.build import run_shell
+    rc, out, _ = run_shell("echo CFLAGS='-O0 -g --coverage' '$HOME'", tmp_path)
+    assert rc == 0 and out.strip() == "CFLAGS=-O0 -g --coverage $HOME"
 
 
 if __name__ == "__main__":

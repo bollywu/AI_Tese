@@ -6,16 +6,15 @@ Why only two entry points:
     本地回环服务——不需要逐个改。Agent 的 Bash（读源码/分析类）不在本模块管辖范围。
 
 Design:
-    - HostSandbox: 现状直通（subprocess shell=True），默认后端，行为与旧版完全一致
+    - HostSandbox: 仅执行单个参数向量，不启动隐式 shell
     - DockerSandbox: docker/podman run --rm -i，命令经 **stdin** 传给 `bash -s`
       （规避 shell 引号地狱）；**同路径 bind mount** 源码树——gcov 的 .gcno/.gcda
       落点在编译期固化为绝对路径，路径不一致会导致覆盖率全 0
     - 采集（gcov）与 gcc 版本强耦合，启用沙箱时默认也在容器内执行
       （executor.collect_coverage 同一份逻辑，宿主机/容器共用）
 
-Degradation:
-    enabled 但 runtime 不可用（无 docker/daemon）→ 降级 HostSandbox 并显式告警，
-    不静默、不抛异常（闭环不因沙箱成为单点故障）。
+Isolation:
+    配置启用隔离时，运行时不可用则停止，不转交宿主机。
 
 Env contract: 容器内注入 AICOV_* 系列环境变量（cfg.to_env 的产物），并挂载
 AIcoverage 包目录（只读）+ PYTHONPATH，使容器内可以 import aicoverage 做采集。
@@ -79,7 +78,7 @@ class Sandbox:
 
 
 class HostSandbox(Sandbox):
-    """现状直通：subprocess shell=True，无隔离（默认，行为与旧版完全一致）。"""
+    """Direct argv execution for explicitly trusted local projects."""
 
     name = "host"
 
@@ -88,12 +87,23 @@ class HostSandbox(Sandbox):
         start = time.time()
         run_env = dict(env) if env is not None else None
         try:
+            if not cmd.strip() or any(c in cmd for c in ("\x00", "\n", "\r")):
+                raise ValueError
+            lexer = shlex.shlex(cmd, posix=True, punctuation_chars=";&|<>")
+            lexer.whitespace_split = True
+            lexer.commenters = ""
+            argv = list(lexer)
+            if (not argv or not argv[0] or any(arg and not arg.strip(";&|<>") for arg in argv)
+                    or any("$(" in arg or chr(96) in arg for arg in argv)):
+                raise ValueError
             proc = subprocess.run(
-                cmd, shell=True, cwd=str(cwd), capture_output=True, text=True,
+                argv, shell=False, cwd=str(cwd), capture_output=True, text=True,
                 timeout=timeout, env=run_env,
             )
             log = (proc.stdout or "") + ("\n[stderr]\n" + proc.stderr if proc.stderr else "")
             rc: int = proc.returncode
+        except ValueError:
+            rc, log = 126, "宿主机仅允许单条命令与参数，请使用可信构建脚本处理复合命令"
         except subprocess.TimeoutExpired as e:
             out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
             rc, log = 124, f"TIMEOUT after {timeout}s\n{out}"
@@ -121,7 +131,7 @@ class DockerSandbox(Sandbox):
 
         cmd=None：命令稍后经 **stdin** 传给 `<shell> -s`（闭环确定性阶段用，
             用户 build_cmd 是任意 shell 串，走 -c 拼接会陷入引号地狱）。
-        cmd 非 None：命令经环境变量传给 `<shell> -c 'eval "$AICOV_SHIM_CMD"'`
+        cmd 非 None：命令直接作为独立参数传递
             （agent-bash shim 用；stdin 留给被转发命令的真实输入，如 `gcc -x c -`）。
         """
         cfg = self.cfg
@@ -144,7 +154,11 @@ class DockerSandbox(Sandbox):
         if not home_in_src:
             argv += ["-v", f"{self.aicov_home}:{self.aicov_home}:ro"]
         for k, v in (env or {}).items():
-            if k.startswith("AICOV_") or k in _PASSTHROUGH_ENV:
+            if k in _PASSTHROUGH_ENV or k in {
+                "AICOV_CONFIG", "AICOV_SRC", "AICOV_TEST_DIR", "AICOV_WORKSPACE",
+                "AICOV_PROJECT", "AICOV_BINARY", "AICOV_RUN_DIR", "AICOV_ITER_DIR",
+                "AICOV_UT_OBJ_DIR", "AICOV_UT_COMPILER", "AICOV_UT_FLAGS", "AICOV_UT_LINK_LIBS",
+            }:
                 argv += ["-e", f"{k}={v}"]
         argv += ["-e", "HOME=/tmp",                      # 非 root 用户映射后保证可写
                  "-e", f"PYTHONPATH={self.aicov_home}"]
@@ -153,8 +167,7 @@ class DockerSandbox(Sandbox):
         if cmd is None:
             argv += [self.image, shell, "-s"]
         else:
-            argv += ["-e", f"AICOV_SHIM_CMD={cmd}", self.image, shell, "-c",
-                     'eval "$AICOV_SHIM_CMD"']
+            argv += [self.image, *shlex.split(cmd)]
         return argv
 
     def run(self, cmd: str, *, cwd: Path, env: dict[str, str] | None = None,
@@ -287,34 +300,24 @@ def detect_runtime(cache_dir: Path | None = None) -> str | None:
     return None
 
 
+class SandboxUnavailable(RuntimeError):
+    """Isolation was requested but could not be provided."""
+
+
 def get_sandbox(cfg: ProjectConfig) -> Sandbox:
-    """按配置返回沙箱后端；enabled 但不可用时降级 HostSandbox 并显式告警。"""
+    """按配置返回沙箱后端；启用后无法隔离则停止。"""
     if not getattr(cfg, "sandbox_enabled", False):
         return HostSandbox()
     pref = str(getattr(cfg, "sandbox_runtime", "auto") or "auto").strip().lower()
-    if pref == "host":
-        return HostSandbox()
+    if pref not in {"auto", "docker", "podman"}:
+        raise SandboxUnavailable("启用沙箱时必须选择 auto、docker 或 podman")
     cache_dir = getattr(cfg, "workspace", None)
     if pref in ("docker", "podman"):
         runtime = pref if runtime_available(pref, cache_dir) else None
     else:                                   # auto
         runtime = detect_runtime(cache_dir)
     if runtime is None:
-        print("⚠️ [sandbox] 已启用但未检测到可用的 docker/podman（或 daemon 不可达）"
-              "→ 降级为宿主机直跑，本轮无隔离")
-        try:
-            from .observability import emit_diagnostic
-            run_dir_env = os.environ.get("AICOV_RUN_DIR", "")
-            emit_diagnostic(
-                "SANDBOX_UNAVAILABLE",
-                Path(run_dir_env).name or "sandbox",
-                runs_dir=Path(run_dir_env).parent if run_dir_env else None,
-                message="沙箱已启用但 runtime 不可用，降级为宿主机直跑（agent Bash 的"
-                        "编译类命令同样回退宿主机执行）",
-            )
-        except Exception:  # noqa: BLE001 —— 降级告警绝不能反噬降级本身
-            pass
-        return HostSandbox()
+        raise SandboxUnavailable("已启用隔离但没有可用的容器运行时，任务未启动")
     return DockerSandbox(cfg, runtime=runtime)
 
 
@@ -350,8 +353,15 @@ def ensure_agent_shims(cfg: ProjectConfig) -> Path | None:
     shims_dir = cfg.workspace / "shims"
     shims_dir.mkdir(parents=True, exist_ok=True)
     interpreter = shlex.quote(sys.executable)
+    if shims_dir.is_symlink() or not shims_dir.resolve().is_relative_to(cfg.source_path.resolve()):
+        raise SandboxUnavailable("无效的 shim 目录")
     for name in commands:
+        if (not name or name.startswith((".", "-")) or Path(name).name != name
+                or not all(c.isalnum() or c in "._+-" for c in name)):
+            raise SandboxUnavailable("无效的 shim 命令名")
         script = shims_dir / name
+        if script.is_symlink():
+            raise SandboxUnavailable("禁止写入链接目标")
         script.write_text(
             "#!/usr/bin/env bash\n"
             "# aicoverage agent-bash sandbox shim（自动生成，勿手改）\n"
