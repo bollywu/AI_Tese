@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "context": "synthetic:gcc:debug:rules-v1:src",
+  "diagnostics": [
+    {
+      "rule": "unused-variable",
+      "file": "src/sample.cpp",
+      "symbol": "sample",
+      "context": "unused local"
+    }
+  ]
+}

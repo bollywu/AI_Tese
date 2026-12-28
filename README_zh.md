@@ -6,6 +6,13 @@
 
 > **Acknowledgements / 致谢**：本项目的调用链分析、增量扫描、知识库构建与 Agent 编排，分别得益于 [codegraph](https://github.com/colbymchenry/codegraph)（colbymchenry）、[open-code-review](https://github.com/alibaba/open-code-review)（Alibaba）、[wikirize](https://github.com/tmih06/wikirize)（tmih06）与**腾讯 CodeBuddy 团队**（[Agent SDK](https://www.codebuddy.ai)）的开源贡献。完整清单见文末「[第三方开源依赖与致谢](#第三方开源依赖与致谢)」。
 
+## 安全与质量检查
+
+使用 `pip install -e '.[quality]'` 安装本地工具，再执行 `aicov scan`。
+`aicov security` 和 `aicov load` 使用固定的离线容器样例，隔离失败时停止。
+`aicov report --list` 和 `aicov dash` 可查看结果。静态告警仅供复核。
+参阅[使用指南](docs/QUALITY.md)、[方案](docs/PLAN_security_quality.md)及[变更记录](CHANGELOG.md)。
+
 ## 核心特性
 
 - **开箱即用**：一份 `aicoverage.toml` 放进目标项目根即可接入，支持 CLI 程序与"库 + 驱动程序"两种形态
