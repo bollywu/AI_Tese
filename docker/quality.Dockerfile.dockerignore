@@ -6,3 +6,4 @@
 !aicoverage/quality.py
 !aicoverage/quality_worker.py
 !aicoverage/loadcheck.py
+!aicoverage/tools.py

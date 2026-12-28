@@ -1,5 +1,6 @@
 """Check every introduced text line in a Git range. Never print matched text."""
 import subprocess
+from .tools import installed
 
 from detect_secrets.core.scan import scan_diff
 from detect_secrets.settings import default_settings, get_settings
@@ -7,7 +8,7 @@ from detect_secrets.settings import default_settings, get_settings
 
 def check(base, head, root=None):
     def git(*args):
-        return subprocess.check_output(["git", *args], cwd=root, timeout=60, stderr=subprocess.DEVNULL)
+        return subprocess.check_output([installed("git"), *args], cwd=root, timeout=60, stderr=subprocess.DEVNULL)
 
     base, head = [git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip().decode()
                   for ref in (base, head)]

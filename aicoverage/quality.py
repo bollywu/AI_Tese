@@ -5,6 +5,7 @@ import time
 from importlib import metadata
 import re
 import subprocess
+from .tools import installed
 import uuid
 from datetime import datetime, timezone
 
@@ -136,7 +137,7 @@ def provenance(root, args):
         if ref:
             try:
                 info[field] = subprocess.check_output(
-                    ["git", "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"],
+                    [installed("git"), "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"],
                     cwd=root, timeout=5, stderr=subprocess.DEVNULL, text=True).strip()
             except (OSError, subprocess.SubprocessError):
                 info[field] = None

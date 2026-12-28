@@ -32,7 +32,9 @@ def test_cli_dashboard_agree(sample, capsys):
 
 def test_read_only_api(sample):
     pytest.importorskip("fastapi")
-    pytest.importorskip("httpx")
+    import importlib.util
+    if importlib.util.find_spec("httpx2") is None:
+        pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
     from aicoverage.dashboard.server import create_app
     cfg, folder = sample

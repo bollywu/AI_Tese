@@ -1,7 +1,7 @@
 """New dynamic checks deliberately never use the legacy host fallback."""
 import json
 import re
-import shutil
+from .tools import installed
 import subprocess
 import uuid
 
@@ -23,8 +23,14 @@ def execute(kind, args, folder):
     def stop(reason):
         return [result(n, reason) for n in sorted(CHECKS[kind])]
 
-    engine = shutil.which("docker") or shutil.which("podman")
-    if not engine or not args.image_id:
+    try:
+        engine = installed("docker")
+    except FileNotFoundError:
+        try:
+            engine = installed("podman")
+        except FileNotFoundError:
+            return stop("unavailable")
+    if not args.image_id:
         return stop("unavailable")
     mode = "security" if kind == "security" else args.profile
     name = "aicov-" + uuid.uuid4().hex

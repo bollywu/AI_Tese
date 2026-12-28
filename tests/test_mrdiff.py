@@ -17,8 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from aicoverage import callgraph, diffextract, mrdiff  # noqa: E402
 
 
+from aicoverage.tools import installed
+
+
 def _git(cwd: Path, *args: str) -> None:
-    sp.run(["git", *args], cwd=str(cwd), check=True, capture_output=True)
+    sp.run([installed("git"), *args], cwd=str(cwd), check=True, capture_output=True)
 
 
 def _init_repo(root: Path) -> None:
@@ -119,7 +122,7 @@ class TestCallGraph:
         _git(root, "config", "user.name", "Test")
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "init")
-        result = sp.run(["codegraph", "init"], cwd=str(root), capture_output=True,
+        result = sp.run([installed("codegraph"), "init"], cwd=str(root), capture_output=True,
                         text=True, timeout=60)
         assert result.returncode == 0, f"codegraph init 失败: {result.stderr}"
         assert callgraph.is_indexed(root)
@@ -209,7 +212,7 @@ class TestDiffExtract:
         _git(root, "config", "user.name", "Test")
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "init")
-        r = sp.run(["codegraph", "init"], cwd=str(root), capture_output=True, text=True, timeout=60)
+        r = sp.run([installed("codegraph"), "init"], cwd=str(root), capture_output=True, text=True, timeout=60)
         assert r.returncode == 0
 
         f.write_text(
@@ -277,3 +280,14 @@ class TestDiffExtract:
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+def test_unknown_revision_cannot_report_clean_diff(tmp_path):
+    _init_repo(tmp_path)
+    with pytest.raises(RuntimeError):
+        mrdiff.collect_file_diffs(tmp_path, "missing", "HEAD")
+
+
+def test_tool_resolution_ignores_relative_path(monkeypatch):
+    monkeypatch.setenv("PATH", ".")
+    with pytest.raises(FileNotFoundError):
+        installed("git")

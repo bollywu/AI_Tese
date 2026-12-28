@@ -11,7 +11,9 @@ def test_synthetic_policy_and_privacy():
 
 
 def test_no_runtime(monkeypatch, tmp_path):
-    monkeypatch.setattr(isolated.shutil, "which", lambda *_: None)
+    def missing(_):
+        raise FileNotFoundError
+    monkeypatch.setattr(isolated, "installed", missing)
     monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("host fallback"))
     assert quality.verdict("security", isolated.execute("security", SimpleNamespace(), tmp_path)) == "incomplete"
 
@@ -25,7 +27,7 @@ def test_isolation_flags_and_cleanup(monkeypatch, tmp_path):
             raise subprocess.TimeoutExpired(argv, 1)
 
     monkeypatch.setattr(subprocess, "run", fake)
-    monkeypatch.setattr(isolated.shutil, "which", lambda _: "docker")
+    monkeypatch.setattr(isolated, "installed", lambda _: "/usr/bin/docker")
     args = SimpleNamespace(image_id="sha256:" + "1"*64)
     rows = isolated.execute("security", args, tmp_path)
     assert all(x["reason"] == "timeout" for x in rows)

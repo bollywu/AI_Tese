@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from .tools import installed
 import sys
 import time
 
@@ -72,7 +73,7 @@ def diagnostics(path, previous, folder):
 
 
 def git(root, *args):
-    return subprocess.check_output(["git", *args], cwd=root, timeout=30, stderr=subprocess.DEVNULL)
+    return subprocess.check_output([installed("git"), *args], cwd=root, timeout=30, stderr=subprocess.DEVNULL)
 
 
 def code(root, base, folder):

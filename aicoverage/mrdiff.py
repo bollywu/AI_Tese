@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from .tools import installed
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -50,9 +51,15 @@ def collect_file_diffs(
     """
     globs = include_globs or ["*.c", "*.cc", "*.cpp", "*.cxx", "*.h", "*.hpp"]
     try:
+        binary = installed("git")
+        refs = [subprocess.check_output(
+            [binary, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"],
+            cwd=source_path, timeout=timeout, stderr=subprocess.DEVNULL).decode().strip()
+            for ref in (base_ref, head_ref)]
         result = subprocess.run(
-            ["git", "diff", "-U0", "--relative", f"{base_ref}..{head_ref}", "--", *globs],
-            capture_output=True, cwd=str(source_path), timeout=timeout,
+            [binary, "diff", "--no-ext-diff", "--no-textconv", "-U0", "--relative",
+             *refs, "--", *globs],
+            capture_output=True, cwd=str(source_path), timeout=timeout, check=True,
         )
         diff_text = result.stdout.decode("utf-8", errors="replace")
     except (subprocess.SubprocessError, FileNotFoundError) as e:
