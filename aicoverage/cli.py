@@ -121,8 +121,11 @@ def main() -> int:
 
     security = sub.add_parser("security", help="隔离的合成安全回归")
     security.add_argument("--image-id", help="本地质量镜像 ID (sha256:...)")
+    load = sub.add_parser("load", help="仅在隔离镜像内测试固定本地模拟服务")
+    load.add_argument("--image-id", help="本地质量镜像 ID (sha256:...)")
+    load.add_argument("--profile", choices=["smoke", "staged"], default="smoke")
     args = parser.parse_args()
-    if args.command in {"scan", "security"}:
+    if args.command in {"scan", "security", "load"}:
         from .quality import run
         cfg = (load_config(args.config) if args.config or Path("aicoverage.toml").exists()
                else ProjectConfig.minimal(Path.cwd()))
