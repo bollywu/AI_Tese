@@ -80,3 +80,5 @@ load.json 按档记录实际请求、错误、超时、耗时、吞吐和延迟�
 参阅 [方案](PLAN_security_quality.md)、[变更记录](../CHANGELOG.md) 和 Git 提交正文。
 本阶段保留每次修订，不压缩历史。回滚时按逆序使用 git revert，并重新执行测试。
 自动化检查仅申请只读仓库权限，不负责批准或合并。
+
+本轮回归数据和兼容性变更参阅[安全修复与验收记录](SECURITY_VERIFICATION.md)。
