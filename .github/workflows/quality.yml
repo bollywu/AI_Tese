@@ -30,7 +30,11 @@ jobs:
         run: |
           if [[ "$BASE" =~ ^0+$ ]]; then BASE=57e29aa; fi
           python scripts/check_history.py "$(git merge-base "$BASE" "$TIP")" "$TIP"
+      - run: python -m pip install -e . --no-deps
       - run: python -m pytest -q -rs
+      - name: Static baseline summary
+        run: python -m aicoverage scan | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - name: Build isolated synthetic fixture
         run: docker build -f docker/quality.Dockerfile -t aicov-quality:ci .
       - name: Verify isolated policies

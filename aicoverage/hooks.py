@@ -103,6 +103,11 @@ def make_security_hooks(agent_name: str, cfg: ProjectConfig):
     CodeBuddyAgentOptions(hooks=...).
     """
     from codebuddy_agent_sdk import HookMatcher
+    return build_policy_hooks(agent_name, cfg, HookMatcher)
+
+
+def build_policy_hooks(agent_name: str, cfg: ProjectConfig, matcher_factory):
+    """Construct the same guards for SDK adapters and offline regression tests."""
 
     extra_blocked = [re.compile(p) for p in cfg.extra_blocked_commands]
     binary = cfg.binary_path
@@ -206,8 +211,8 @@ def make_security_hooks(agent_name: str, cfg: ProjectConfig):
 
     return {
         "PreToolUse": [
-            HookMatcher(matcher="Bash|execute_command", hooks=[bash_guard]),
-            HookMatcher(
+            matcher_factory(matcher="Bash|execute_command", hooks=[bash_guard]),
+            matcher_factory(
                 matcher="Write|Edit|MultiEdit|replace_in_file|delete_file",
                 hooks=[write_guard],
             ),

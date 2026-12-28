@@ -1,6 +1,7 @@
 """Core CLI imports and push policy work independently of the agent SDK."""
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -8,10 +9,10 @@ import pytest
 def test_without_sdk():
     subprocess.run([sys.executable, "-S", "-c",
                     "import aicoverage.cli, aicoverage.runner, aicoverage.agents"],
-                   check=True)
+                   cwd=Path(__file__).resolve().parents[1], check=True)
     for command in ("loop", "mr", "report"):
         subprocess.run([sys.executable, "-S", "-m", "aicoverage", command, "--help"],
-                       check=True, capture_output=True)
+                       cwd=Path(__file__).resolve().parents[1], check=True, capture_output=True)
 
 
 def test_deleted_path_still_scanned(monkeypatch, capsys):

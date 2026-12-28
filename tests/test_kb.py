@@ -74,10 +74,9 @@ class TestKbHooks:
     """kb-agent 写白名单：只准写 wiki/** 与根 AGENTS.md。"""
 
     def _mk_hooks(self, cfg: ProjectConfig):
-        import asyncio
-
-        from aicoverage.hooks import make_security_hooks
-        hooks = make_security_hooks("kb-agent", cfg)
+        from types import SimpleNamespace
+        from aicoverage.hooks import build_policy_hooks
+        hooks = build_policy_hooks("kb-agent", cfg, SimpleNamespace)
         return {m.matcher: m.hooks[0] for m in hooks["PreToolUse"]}
 
     def _run_guard(self, hooks, path: str) -> dict:
