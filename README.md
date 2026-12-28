@@ -272,7 +272,7 @@ AIcoverage/
 
 ## Environment Requirements
 
-- python ≥ 3.11 (zero third-party dependencies in the core deterministic phase)
+- python ≥ 3.11 (JUnit parsing uses defusedxml)
 - gcc ≥ 9 (`gcov -i` JSON intermediate format; gzip output since gcc 12)
 - LLM phase: `codebuddy-agent-sdk` (`pip install -e ".[agent]"`) + working CodeBuddy authentication
 

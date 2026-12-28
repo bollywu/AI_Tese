@@ -285,7 +285,7 @@ AIcoverage/
 
 ## 环境要求
 
-- python ≥ 3.11（核心确定性阶段零第三方依赖）
+- python ≥ 3.11（JUnit 解析依赖 defusedxml，由项目安装时引入）
 - gcc ≥ 9（`gcov -i` JSON 中间格式；gcc 12 起输出 gzip）
 - LLM 阶段：`codebuddy-agent-sdk`（`pip install -e ".[agent]"`）+ 可用的 CodeBuddy 认证
 

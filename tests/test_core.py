@@ -177,10 +177,10 @@ class TestCoverageReport:
         assert r.cond_pct == 50.0
         assert [f.name for f in r.uncovered_functions()] == ["add"]
 
-    def test_roundtrip_keeps_branches(self):
+    def test_roundtrip_keeps_branches(self, tmp_path):
         # 修复回归：旧 load 不还原 branches，跨轮 cond_pct 归零
         r = _mk_report(hit_add=True)
-        tmp = Path("/tmp/aicov_test_roundtrip.json")
+        tmp = tmp_path / "roundtrip.json"
         r.save(tmp)
         r2 = CoverageReport.load(tmp)
         assert r2.func_pct == 100.0
