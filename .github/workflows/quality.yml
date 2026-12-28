@@ -1,0 +1,33 @@
+name: Quality
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/quality-assurance-v02']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Verify core without optional SDK
+        run: python -S -c "import aicoverage.cli, aicoverage.runner, aicoverage.agents"
+      - run: python -m pip install pytest detect-secrets==1.5.0 unidiff bandit==1.9.4 fastapi httpx
+      - name: Check all commits introduced by this change
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TIP: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [[ "$BASE" =~ ^0+$ ]]; then BASE=57e29aa; fi
+          python scripts/check_history.py "$(git merge-base "$BASE" "$TIP")" "$TIP"
+      - run: python -m pytest -q -rs

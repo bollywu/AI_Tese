@@ -26,7 +26,6 @@ from typing import Any
 
 from .config import ProjectConfig
 from .agents import get_agent_tools, load_prompt
-from codebuddy_agent_sdk import CodeBuddySDKClient, CodeBuddyAgentOptions, AppendSystemPrompt
 from .hooks import make_security_hooks
 
 AGENT_DISPATCH_TOOLS = ["Agent", "Task"]
@@ -146,6 +145,7 @@ class AgentRunner:
         stay gen-agent's, the semantics become the defect-repro variant). None = load default."""
         
 
+        from codebuddy_agent_sdk import CodeBuddySDKClient, CodeBuddyAgentOptions, AppendSystemPrompt
         model = self.cfg.effective_gen_model if agent_name == "gen-agent" else self.cfg.model
 
         options_kwargs: dict[str, Any] = {
