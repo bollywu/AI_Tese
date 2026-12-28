@@ -1,5 +1,8 @@
 """Closed reporting schema shared by quality commands, CI and the dashboard."""
 import json
+import platform
+import time
+from importlib import metadata
 import re
 import subprocess
 import uuid
@@ -27,6 +30,15 @@ def result(name, reason="ok", count=0):
 def valid(kind, rows):
     if not isinstance(rows, list):
         return False
+    if not isinstance(kind, str) or kind not in CHECKS:
+        return False
+    for x in rows:
+        if (not isinstance(x, dict) or set(x) != {"name", "reason", "count", "status"}
+                or type(x["name"]) is not str or type(x["reason"]) is not str):
+            return False
+        if (kind in {"security", "load"} and x["reason"] == "ok"
+                and (type(x["count"]) is not int or x["count"] < 1)):
+            return False
     expected = CHECKS[kind]
     if (len(rows) != len(expected) or {x["name"] for x in rows} != expected
             or any(x["reason"] not in REASONS or type(x["count"]) is not int
@@ -77,6 +89,8 @@ def run(cfg, args):
     folder = cfg.runs_dir / ("Q_" + uuid.uuid4().hex)
     folder.mkdir(mode=0o700, parents=True)
     created = datetime.now(timezone.utc).isoformat()
+    started = time.monotonic()
+    evidence = provenance(cfg.source_path, args)
     try:
         if kind == "scan":
             from .scanning import scan
@@ -87,6 +101,8 @@ def run(cfg, args):
     except (KeyboardInterrupt, OSError, ValueError, subprocess.SubprocessError) as exc:
         reason = "cancelled" if isinstance(exc, KeyboardInterrupt) else "invalid"
         rows = [result(n, reason) for n in sorted(CHECKS[kind])]
+    evidence["duration_ms"] = round((time.monotonic() - started) * 1000)
+    (folder / "provenance.json").write_text(json.dumps(evidence), encoding="utf-8")
     data = dict(version=1, run_id=folder.name, kind=kind, created_at=created,
                 status=verdict(kind, rows), checks=rows)
     for name, content in [("events.jsonl", "".join(json.dumps(r) + "\n" for r in rows)),
@@ -103,3 +119,25 @@ def lookup(runs, run_id):
     if not re.fullmatch(r"Q_[a-f0-9]{32}", run_id):
         return None
     return read_summary(runs / run_id)
+
+
+def provenance(root, args):
+    """Local-only evidence. Never include environment variables, refs or file contents."""
+    info = {"python": platform.python_version(), "tools": {}}
+    for tool in ("bandit", "detect-secrets", "unidiff"):
+        try:
+            info["tools"][tool] = metadata.version(tool)
+        except metadata.PackageNotFoundError:
+            continue
+    image = getattr(args, "image_id", None)
+    if image and re.fullmatch(r"sha256:[a-f0-9]{64}", image):
+        info["image"] = image
+    for field, ref in (("commit", "HEAD"), ("base", getattr(args, "base", None))):
+        if ref:
+            try:
+                info[field] = subprocess.check_output(
+                    ["git", "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"],
+                    cwd=root, timeout=5, stderr=subprocess.DEVNULL, text=True).strip()
+            except (OSError, subprocess.SubprocessError):
+                info[field] = None
+    return info

@@ -20,7 +20,10 @@ def read(path):
 
 
 def audit(lock, evidence, approved_digest, now):
-    raw = evidence.read_bytes() if evidence.stat().st_size <= 8_000_000 else b""
+    if (not lock.is_file() or not 0 < lock.stat().st_size <= 8_000_000
+            or not evidence.is_file() or not 0 < evidence.stat().st_size <= 8_000_000):
+        return result("audit", "invalid")
+    raw = evidence.read_bytes()
     if hashlib.sha256(raw).hexdigest() != approved_digest:
         return result("audit", "invalid")
     doc = json.loads(raw)
@@ -108,7 +111,12 @@ def code(root, base, folder):
 
 def history(root, base):
     from .history import check
-    return result("history", "findings" if check(base, "HEAD", root) else "ok")
+    from unidiff.errors import UnidiffParseError
+    try:
+        hits = check(base, "HEAD", root)
+    except UnidiffParseError:
+        return result("history", "invalid")
+    return result("history", "findings" if hits else "ok", hits)
 
 
 def scan(root, args, folder):

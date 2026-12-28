@@ -36,4 +36,4 @@ def check(base, head, root=None):
                     continue
                 hits += 1
     print(f"History: {len(commits)} commits, {hits} flagged lines")
-    return int(bool(hits))
+    return hits

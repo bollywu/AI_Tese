@@ -66,3 +66,11 @@ def test_missing_scan_inputs(tmp_path):
                            diagnostics=None, previous=None)
     rows = scanning.scan(tmp_path, args, tmp_path)
     assert quality.verdict("scan", rows) == "incomplete"
+
+
+def test_empty_or_malformed_dynamic_evidence():
+    for row in [None, {}, {"name": []}, "bad"]:
+        assert quality.verdict("security", [row] * 3) == "incomplete"
+    for kind in ("security", "load"):
+        rows = [quality.result(n) for n in quality.CHECKS[kind]]
+        assert quality.verdict(kind, rows) == "incomplete"

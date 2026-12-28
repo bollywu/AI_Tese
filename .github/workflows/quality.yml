@@ -13,16 +13,16 @@ jobs:
       matrix:
         python: ['3.11', '3.12']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6.0.2
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6.1.0
         with:
           python-version: ${{ matrix.python }}
       - name: Verify core without optional SDK
         run: python -S -c "import aicoverage.cli, aicoverage.runner, aicoverage.agents"
-      - run: python -m pip install pytest detect-secrets==1.5.0 unidiff bandit==1.9.4 fastapi httpx
+      - run: python -m pip install -e ".[quality,test,dashboard]" httpx
       - name: Check all commits introduced by this change
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -30,7 +30,6 @@ jobs:
         run: |
           if [[ "$BASE" =~ ^0+$ ]]; then BASE=57e29aa; fi
           python scripts/check_history.py "$(git merge-base "$BASE" "$TIP")" "$TIP"
-      - run: python -m pip install -e . --no-deps
       - run: python -m pytest -q -rs
       - name: Static baseline summary
         run: python -m aicoverage scan | tee -a "$GITHUB_STEP_SUMMARY"

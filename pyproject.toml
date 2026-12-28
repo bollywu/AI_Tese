@@ -15,7 +15,7 @@ dependencies = [
 [project.optional-dependencies]
 agent = ["codebuddy-agent-sdk"]
 test = ["pytest"]
-quality = ["bandit==1.9.4", "detect-secrets>=1.5,<1.6", "unidiff>=0.7,<0.8"]
+quality = ["bandit==1.9.4", "detect-secrets>=1.5,<1.6", "unidiff>=0.7,<2"]
 dashboard = ["fastapi>=0.110", "uvicorn>=0.29"]
 
 [project.scripts]

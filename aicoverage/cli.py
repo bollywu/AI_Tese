@@ -12,6 +12,7 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+import os
 import asyncio
 import json
 import sys
@@ -128,7 +129,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.command in {"scan", "security", "load"}:
         from .quality import run
-        cfg = (load_config(args.config) if args.config or Path("aicoverage.toml").exists()
+        cfg = (load_config(args.config) if args.config or os.getenv("AICOV_CONFIG")
+               or Path("aicoverage.toml").exists()
                else ProjectConfig.minimal(Path.cwd()))
         return run(cfg, args)
 
@@ -139,10 +141,8 @@ def main() -> int:
         return _cmd_init(args)
 
     if args.verbose if hasattr(args, "verbose") else False:
-        import os
         os.environ["AICOV_VERBOSE"] = "1"
 
-    import os
     if (args.command in {"report", "dash"} and not args.config
             and not os.environ.get("AICOV_CONFIG") and not Path("aicoverage.toml").exists()):
         cfg = ProjectConfig.minimal(Path.cwd())
