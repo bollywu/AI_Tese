@@ -22,10 +22,6 @@ from .config import ProjectConfig, load_config
 
 
 def main() -> int:
-    # Environment-level config (auth etc.) loads before anything: $AICOV_ENV > AIcoverage/.env
-    from .env import load_env_file
-    load_env_file()
-
     parser = argparse.ArgumentParser(
         prog="aicov",
         description="AIcoverage — 面向任意 C/C++ 项目的自动化测试覆盖率闭环",
@@ -115,7 +111,23 @@ def main() -> int:
     p_dash.add_argument("--port", type=int, default=None,
                         help="端口（默认 [dashboard].port，缺省 8000）")
 
+    scan = sub.add_parser("scan", help="本地静态检查与离线证据导入")
+    scan.add_argument("--base", help="检查基线至 HEAD 的历史及变更 Python 文件")
+    scan.add_argument("--audit", type=Path)
+    scan.add_argument("--lock", type=Path)
+    scan.add_argument("--approved-sha256", help="已独立核验的审计报告摘要")
+    scan.add_argument("--diagnostics", type=Path)
+    scan.add_argument("--previous", type=Path)
+
     args = parser.parse_args()
+    if args.command in {"scan"}:
+        from .quality import run
+        cfg = (load_config(args.config) if args.config or Path("aicoverage.toml").exists()
+               else ProjectConfig.minimal(Path.cwd()))
+        return run(cfg, args)
+
+    from .env import load_env_file
+    load_env_file()
 
     if args.command == "init":
         return _cmd_init(args)
