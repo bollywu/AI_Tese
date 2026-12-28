@@ -18,7 +18,6 @@ blocked. Interception design:
 """
 from __future__ import annotations
 
-import os
 import re
 from pathlib import Path
 from typing import Any
@@ -54,39 +53,39 @@ _SCAN_WRITABLE = ("scan_issues.json",)
 _KB_WRITABLE_FILES = ("AGENTS.md",)
 
 
-def _write_allowed(agent_name: str, cfg: ProjectConfig) -> list[Path]:
-    """Return the writable-dir whitelist per agent role (absolute path prefixes)."""
-    tmp = Path("/tmp")
-    src = cfg.source_path
-    run_dir = Path(os.environ.get("AICOV_RUN_DIR", "")) if os.environ.get("AICOV_RUN_DIR") else None
-    iter_dir = Path(os.environ.get("AICOV_ITER_DIR", "")) if os.environ.get("AICOV_ITER_DIR") else None
-    if agent_name == "gen-agent":
-        # cases + harness live in the test dir; /tmp allowed
-        allowed = [src, tmp]
-    elif agent_name == "verify-agent":
-        # read-only review; verify_report.json is pre-set by loop; writes only into run/iter dirs
-        allowed = [d for d in (run_dir, iter_dir, tmp) if d is not None]
-    else:
-        # analyzer/coverage/quality: only write run/iter artifact dirs
-        allowed = [d for d in (run_dir, iter_dir, tmp) if d is not None]
-        if not allowed:
-            allowed = [tmp]
-    return allowed
-
-
 def _path_matches(path_str: str, allowed: list[Path]) -> bool:
-    if not path_str:
-        return False
     try:
-        p = Path(path_str).expanduser()
-        if not p.is_absolute():
-            return True   # relative-path write targets are under cwd; conservatively allow
-        p = p.resolve()
-        for root in allowed:
-            if p.is_relative_to(root.resolve()):
-                return True
+        path = Path(path_str)
+        return path.is_absolute() and any(path.resolve().is_relative_to(root.resolve())
+                                          for root in allowed)
+    except (OSError, ValueError, RuntimeError, TypeError):
         return False
-    except (OSError, RuntimeError):
+
+
+def _write_allowed(agent, cfg, path, run_dir=None, iter_dir=None):
+    """Only resolved targets within the current project and assigned role roots."""
+    try:
+        src = cfg.source_path.resolve()
+        target = Path(path)
+        if not target.is_absolute() or target.is_symlink():
+            return False
+        target = target.resolve()
+        if not target.is_relative_to(src) or target == src:
+            return False
+        if agent == "kb-agent":
+            return target.is_relative_to(src / "wiki") or target == src / "AGENTS.md"
+        if agent == "gen-agent" and target.is_relative_to(cfg.test_dir):
+            return True
+        root = Path(iter_dir or run_dir).resolve() if iter_dir or run_dir else None
+        if (not root or root == cfg.runs_dir or not root.is_relative_to(cfg.runs_dir)
+                or not target.is_relative_to(root) or target == root):
+            return False
+        if agent in ("verify-agent", "scan-agent"):
+            return report_allowed(agent, str(target))
+        if agent == "gen-agent":
+            return target.name == "manifest.json"
+        return agent in {"quality-agent", "coverage-agent", "analyzer-agent"}
+    except (OSError, ValueError, RuntimeError, TypeError):
         return False
 
 
@@ -95,7 +94,7 @@ def report_allowed(agent_name: str, file_path: str) -> bool:
     return Path(file_path).name in names.get(agent_name, ())
 
 
-def make_security_hooks(agent_name: str, cfg: ProjectConfig):
+def make_security_hooks(agent_name: str, cfg: ProjectConfig, *, run_dir=None, iter_dir=None):
     """Build the SDK hooks config for a given agent.
 
     Returns dict[HookEvent, list[HookMatcher]] (SDK dataclass; 2026-08-21 gotcha:
@@ -103,10 +102,10 @@ def make_security_hooks(agent_name: str, cfg: ProjectConfig):
     CodeBuddyAgentOptions(hooks=...).
     """
     from codebuddy_agent_sdk import HookMatcher
-    return build_policy_hooks(agent_name, cfg, HookMatcher)
+    return build_policy_hooks(agent_name, cfg, HookMatcher, run_dir=run_dir, iter_dir=iter_dir)
 
 
-def build_policy_hooks(agent_name: str, cfg: ProjectConfig, matcher_factory):
+def build_policy_hooks(agent_name: str, cfg: ProjectConfig, matcher_factory, *, run_dir=None, iter_dir=None):
     """Construct the same guards for SDK adapters and offline regression tests."""
 
     extra_blocked = [re.compile(p) for p in cfg.extra_blocked_commands]
@@ -151,62 +150,16 @@ def build_policy_hooks(agent_name: str, cfg: ProjectConfig, matcher_factory):
     async def write_guard(input_data: Any, tool_name: str | None, context: Any) -> dict:
         if tool_name not in ("Write", "Edit", "replace_in_file", "MultiEdit", "delete_file"):
             return {}
-        file_path = ""
-        if isinstance(input_data, dict):
-            file_path = (input_data.get("filePath") or input_data.get("file_path")
-                         or input_data.get("path") or "")
-        if not file_path:
-            return {}
-
-        # verify-agent may only write verify_report.json
-        if agent_name == "verify-agent":
-            if not report_allowed(agent_name, file_path):
-                return {"decision": "block",
-                        "reason": "verify-agent 是只读审查角色，只能写 verify_report.json。"}
-            return {}
-
-        # scan-agent may only write scan_issues.json
-        if agent_name == "scan-agent":
-            if not report_allowed(agent_name, file_path):
-                return {"decision": "block",
-                        "reason": "scan-agent 是只读扫描角色，只能写 scan_issues.json。"}
-            return {}
-
-        # kb-agent: may only write <source>/wiki/** and <source>/AGENTS.md
-        if agent_name == "kb-agent":
-            try:
-                p = Path(file_path).expanduser().resolve()
-            except (OSError, RuntimeError):
-                return {"decision": "block", "reason": "路径不可解析"}
-            wiki = (cfg.source_path / "wiki").resolve()
-            in_wiki = str(p).startswith(str(wiki) + "/") or p == wiki
-            is_agents_md = (p.parent == cfg.source_path.resolve()
-                            and p.name in _KB_WRITABLE_FILES)
-            if not (in_wiki or is_agents_md):
-                return {"decision": "block",
-                        "reason": (f"kb-agent 只能写 {wiki}/ 与 "
-                                   f"{cfg.source_path / 'AGENTS.md'}。")}
-            return {}
-
-        allowed = _write_allowed(agent_name, cfg)
-        if not _path_matches(str(file_path), allowed):
-            return {
-                "decision": "block",
-                "reason": (f"写入路径越界: {file_path}。{agent_name} 允许写入的目录: "
-                           f"{', '.join(str(a) for a in allowed)}"),
-            }
-        # gen-agent must not modify target source (only tests/)
-        if agent_name == "gen-agent":
-            try:
-                p = Path(file_path).expanduser().resolve()
-                if str(p).startswith(str(cfg.source_path)) and cfg.test_dir in p.parents:
-                    return {}
-                if str(p).startswith(str(cfg.source_path)):
-                    return {"decision": "block",
-                            "reason": (f"gen-agent 只能写测试目录 {cfg.test_dir}，"
-                                       "不得修改被测源码。")}
-            except (OSError, RuntimeError):
-                pass
+        blocked = {"decision": "block", "reason": "缺少明确的授权写入路径或路径超出当前角色范围"}
+        if not isinstance(input_data, dict):
+            return blocked
+        fields = [input_data, input_data.get("tool_input", {})]
+        paths = [item[key] for item in fields if isinstance(item, dict)
+                 for key in ("filePath", "file_path", "path") if key in item]
+        if not paths or not all(isinstance(v, str) and v == paths[0] for v in paths):
+            return blocked
+        if not _write_allowed(agent_name, cfg, paths[0], run_dir, iter_dir):
+            return blocked
         return {}
 
     return {

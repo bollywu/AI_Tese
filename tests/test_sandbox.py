@@ -128,13 +128,13 @@ class TestDockerArgv:
     def test_aicov_env_passthrough_and_home(self, tmp_path):
         s = self._sb(tmp_path)
         env = {"AICOV_SRC": "/p", "AICOV_RUN_DIR": "/p/.aicoverage/runs/LOOP_1",
-               "SECRET": "no", "PATH": "/usr/bin"}
+               "UNRELATED_FIELD": "no", "PATH": "/usr/bin"}
         argv = s.build_argv(cwd=tmp_path, env=env, network=False)
         joined = " ".join(argv)
         assert "-e AICOV_SRC=/p" in joined
         assert "-e AICOV_RUN_DIR=/p/.aicoverage/runs/LOOP_1" in joined
         assert "-e PATH=/usr/bin" in joined
-        assert "SECRET=no" not in joined          # 非 passthrough 键不透传
+        assert "UNRELATED_FIELD=no" not in joined          # 非 passthrough 键不透传
         assert "-e HOME=/tmp" in joined           # 非 root 映射后可写 HOME
 
     def test_extra_args_appended(self, tmp_path):

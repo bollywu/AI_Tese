@@ -38,8 +38,8 @@ def _find_codebuddy_cli() -> str | None:
         path = get_cli_path()
         if path and os.path.exists(path) and os.access(path, os.X_OK):
             return str(path)
-    except Exception:
-        pass
+    except (ImportError, OSError, RuntimeError):
+        path = None
 
     candidates = [
         "/usr/local/lib64/python3.11/site-packages/codebuddy_agent_sdk/bin/codebuddy-headless",
@@ -159,7 +159,7 @@ class AgentRunner:
                 prompt_override if prompt_override is not None
                 else load_prompt(agent_name, self.cfg.prompts_dir)
             ),
-            "hooks": make_security_hooks(agent_name, self.cfg),
+            "hooks": make_security_hooks(agent_name, self.cfg, run_dir=self.run_dir, iter_dir=self.iter_dir),
         }
 
         options = CodeBuddyAgentOptions(**options_kwargs)
@@ -280,14 +280,14 @@ class AgentRunner:
         def _fmt_tok(n: int) -> str:
             return f"{n/1000:.1f}k" if n >= 1000 else str(n)
 
-        token_info = ""
+        usage_summary = ""
         if result.total_tokens > 0:
-            token_info = f"in={_fmt_tok(result.input_tokens)} out={_fmt_tok(result.output_tokens)}"
+            usage_summary = f"in={_fmt_tok(result.input_tokens)} out={_fmt_tok(result.output_tokens)}"
             if result.cache_read_tokens or result.cache_creation_tokens:
-                token_info += f" cache={_fmt_tok(result.cache_read_tokens + result.cache_creation_tokens)}"
+                usage_summary += f" cache={_fmt_tok(result.cache_read_tokens + result.cache_creation_tokens)}"
         line = f"    {icon} {result.agent_name} 完成 | {duration}ms | {turns}轮"
-        if token_info:
-            line += f" | {token_info}"
+        if usage_summary:
+            line += f" | {usage_summary}"
         if tool_stats:
             line += f" | 工具: {tool_stats}"
         print(line, flush=True)

@@ -26,12 +26,12 @@ def preflight():
     quota, period = (limits / "cpu.max").read_text().split()
     if int(quota) > int(period):
         raise RuntimeError
-    with tempfile.TemporaryFile(dir="/tmp"), socket.socket() as sock:
+    with tempfile.TemporaryFile(), socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
 
 
 def regression():
-    root = Path("/tmp/fixture")
+    root = Path(tempfile.gettempdir()) / "fixture"
     allowed = [root]
     policy = [
         _path_matches(str(root / "case"), allowed),

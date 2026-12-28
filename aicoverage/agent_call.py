@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-import random
+from random import SystemRandom
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -91,7 +91,7 @@ class _RetryBackoffConfig:
     def next_delay(self, attempt: int, cls: FailureClass) -> float:
         base = self.base_delay if cls is FailureClass.RATE_LIMIT else max(self.base_delay / 3.0, 2.0)
         exp = min(base * (2 ** (attempt - 1)), self.max_delay)
-        return round(exp + random.uniform(0, exp * 0.2), 1)
+        return round(exp + SystemRandom().uniform(0, exp * 0.2), 1)
 
 
 _backoff_config = _RetryBackoffConfig()
@@ -313,5 +313,6 @@ async def call_agent(
                               reason="达到最大重试次数仍失败")
             break
 
-    assert result is not None
+    if result is None:
+        raise RuntimeError("No agent result returned")
     return result
