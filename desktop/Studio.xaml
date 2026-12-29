@@ -1,0 +1,73 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="#F1F5F9" TextElement.FontFamily="Microsoft YaHei UI" TextElement.Foreground="#172B40">
+ <Grid.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#096F62"/><Setter Property="Foreground" Value="White"/>
+   <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="19,11"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border Name="Bg" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="7">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Opacity" Value="0.84"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bg" Property="Opacity" Value="0.45"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Tile" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#DFE7ED"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="23,19"/></Style>
+ </Grid.Resources>
+ <Grid.ColumnDefinitions><ColumnDefinition Width="226"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+ <Border Background="#112B3C" Padding="20,26,18,22">
+  <DockPanel LastChildFill="True">
+   <StackPanel DockPanel.Dock="Top">
+    <StackPanel Orientation="Horizontal">
+     <Grid Width="35" Height="38"><Path Fill="#69E3C1" Data="M17,0 L33,6 L33,20 Q32,29 17,37 Q2,29 1,20 L1,6 Z"/><Path Stroke="#112B3C" StrokeThickness="3.2" Data="M9,17 L15,23 L26,11"/></Grid>
+     <StackPanel Margin="11,0,0,0"><TextBlock Foreground="White" Text="质量助手" FontSize="19" FontWeight="Bold"/><TextBlock Text="AI TESE   /   STUDIO" FontSize="10" Foreground="#91B7C8" FontFamily="Segoe UI" FontWeight="Bold"/></StackPanel>
+    </StackPanel>
+    <Border Margin="0,29,0,26" Padding="14" Background="#204153" CornerRadius="9">
+     <StackPanel><TextBlock Text="当前项目" Foreground="#9BC0CD" FontSize="12"/><TextBlock Text="AI_Tese" Foreground="White" FontSize="18" Margin="0,3,0,7" FontWeight="SemiBold"/>
+      <TextBlock x:Name="Host" Foreground="#83E2CA" FontSize="12" Text="WSL  /  Ubuntu"/></StackPanel>
+    </Border>
+    <DockPanel Margin="1,0,0,12"><TextBlock Text="本机运行记录" Foreground="#B5CDD8" FontSize="13"/><TextBlock x:Name="Count" Text="0" Foreground="#88AABA" HorizontalAlignment="Right"/></DockPanel>
+   </StackPanel>
+   <StackPanel DockPanel.Dock="Bottom" Margin="0,15,0,0">
+    <Border Height="1" Background="#305061" Margin="0,0,0,14"/>
+    <TextBlock Text="规则引擎  /  本地预检" Foreground="#D4E5EC" FontSize="12"/>
+    <TextBlock x:Name="Link" Text="v0.1  ·  本机模式" Foreground="#96B8C8" FontSize="11" Margin="0,5,0,0"/>
+   </StackPanel>
+   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="History"/></ScrollViewer>
+  </DockPanel>
+ </Border>
+ <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="32,25,32,24">
+   <DockPanel Margin="0,0,0,19">
+    <Button x:Name="Export" DockPanel.Dock="Right" Content="导出报告" Background="#DFE8EF" Foreground="#25455C" IsEnabled="False" VerticalAlignment="Center"/>
+    <StackPanel><TextBlock Text="提交预检" FontSize="26" FontWeight="Bold"/><TextBlock Text="检查本地提交 · 单次执行 · 静态扫描与项目测试" FontSize="12" Margin="0,5,0,0" Foreground="#536F82" TextWrapping="Wrap"/></StackPanel>
+   </DockPanel>
+   <Border x:Name="Hero" CornerRadius="12" Background="#DAE9FA" Padding="24,20">
+    <DockPanel>
+     <Button x:Name="Run" Content="开始预检   →" DockPanel.Dock="Right" Margin="18,0,0,0" VerticalAlignment="Center" MinWidth="127"/>
+     <StackPanel>
+      <TextBlock x:Name="Kicker" FontSize="12" Text="本地策略  /  SELF-CHECK 01" FontWeight="SemiBold" Foreground="#375F82"/>
+      <TextBlock x:Name="Verdict" FontSize="25" FontWeight="Bold" Text="准备检查当前提交" Margin="0,5,0,5"/>
+      <TextBlock x:Name="Range" FontSize="13" Text="使用本机 origin/main 确定对比范围" TextWrapping="Wrap" Foreground="#3F5F72"/>
+     </StackPanel>
+    </DockPanel>
+   </Border>
+   <Border Style="{StaticResource Tile}" Margin="0,16,0,0">
+    <StackPanel>
+     <DockPanel Margin="0,0,0,6"><TextBlock Text="检查证据" FontWeight="Bold" FontSize="16"/><TextBlock x:Name="Duration" Foreground="#5F7688" Text="共 4 项" HorizontalAlignment="Right" FontSize="12" VerticalAlignment="Center"/></DockPanel>
+     <StackPanel x:Name="Rows"/>
+    </StackPanel>
+   </Border>
+   <Border Style="{StaticResource Tile}" Margin="0,16,0,0">
+    <StackPanel>
+     <DockPanel Margin="0,0,0,7"><Button x:Name="Explain" DockPanel.Dock="Right" Content="DeepSeek 解读" Padding="13,7" FontSize="12" Foreground="#07685A" Background="#DCF3ED" IsEnabled="False"/><TextBlock Text="下一步建议" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/></DockPanel>
+     <TextBlock x:Name="AI" TextWrapping="Wrap" Visibility="Collapsed" Foreground="#126857" LineHeight="23" FontSize="13" Margin="0,0,0,8"/>
+     <TextBlock x:Name="Advice" LineHeight="23" TextWrapping="Wrap" FontSize="13" Foreground="#304E64"/>
+    </StackPanel>
+   </Border>
+   <TextBlock Margin="2,14,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#627787" Text="本地结果仅供预检。合并前还需核对远端版本、依赖、隔离测试与业务验收。"/>
+  </StackPanel>
+ </ScrollViewer>
+</Grid>
