@@ -1,5 +1,7 @@
 # AIcoverage
 
+[质量门禁规划与验收](docs/QUALITY_AGENT_PLAN_zh.md) · [Windows 质量助手试用](desktop/README.md)
+
 [完整中文项目说明 · DeepSeek 润色](docs/PROJECT_GUIDE_zh.md) · [479 条低危逐项复核](docs/LOW_FINDINGS_REVIEW.md)
 
 
