@@ -283,8 +283,8 @@ class TestUtHitMarking:
             encoding="utf-8")
         sp.run([shutil.which("gcc"), "--coverage", "-O0", "-g",
                 "src/parse.c", "src/main.c", "-o", "app"],
-               check=True, capture_output=True, cwd=cfg.source_path)
-        sp.run(["./app"], cwd=cfg.source_path, capture_output=True)
+               check=True, capture_output=True, timeout=60, cwd=cfg.source_path)
+        sp.run([str((cfg.source_path / "app").resolve())], cwd=cfg.source_path, capture_output=True, check=True, timeout=30)
 
         # 单测：driver 覆盖 parse_opt 的 NULL 错误路径
         cres = harness.compile_unit_driver(

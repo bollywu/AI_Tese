@@ -17,6 +17,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from .tools import installed
 
 # Function-def heuristic: [modifier/return-type] name(args...) { start
 # Exclude control-flow keywords; C++ :: (out-of-class definition) and operator
@@ -89,14 +90,15 @@ def extract_functions_source(path: Path, source_root: Path) -> list[FunctionInfo
 
 def extract_functions_ctags(source_root: Path, files: list[Path]) -> list[FunctionInfo] | None:
     """Prefer ctags when available (more accurate); return None to fall back to regex."""
-    ctags = shutil.which("ctags")
-    if not ctags:
+    try:
+        ctags = installed("ctags")
+    except FileNotFoundError:
         return None
     try:
         proc = subprocess.run(
             [ctags, "--output-format=json", "-f", "-",
              "--kinds-c=f", "--kinds-c++=f", "--fields=+n",
-             *[str(p) for p in files]],
+             "--", *[str(p.resolve()) for p in files]],
             capture_output=True, text=True, timeout=120, cwd=source_root,
         )
     except (subprocess.TimeoutExpired, OSError):
@@ -119,7 +121,7 @@ def extract_functions_ctags(source_root: Path, files: list[Path]) -> list[Functi
         if not name or not path or not line_no:
             continue
         try:
-            rel = Path(path).resolve().relative_to(source_root).as_posix()
+            rel = (source_root / path).resolve().relative_to(source_root.resolve()).as_posix()
         except ValueError:
             continue
         signature = (entry.get("signature") or name)[:120]

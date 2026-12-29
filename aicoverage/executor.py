@@ -22,6 +22,7 @@ import sys
 from .junit import read_junit
 from dataclasses import dataclass
 from pathlib import Path
+from .tools import installed, executable
 from typing import Any
 
 from . import observability as obs
@@ -60,12 +61,13 @@ def resolve_python(cfg: ProjectConfig) -> str:
     """Resolve the interpreter used to run pytest: explicit config > sys.executable (when it has pytest) > python3."""
     candidates: list[str] = []
     if cfg.test_python and cfg.test_python != "auto":
-        return cfg.test_python
+        return executable(cfg.test_python, root=cfg.source_path)
     candidates.append(sys.executable)
     for name in ("python3", "python"):
-        p = shutil.which(name)
-        if p:
-            candidates.append(p)
+        try:
+            candidates.append(installed(name))
+        except FileNotFoundError:
+            continue
     for py in candidates:
         try:
             proc = subprocess.run(
