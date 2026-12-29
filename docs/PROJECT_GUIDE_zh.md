@@ -65,7 +65,7 @@ aicov loop --yes
 aicov scan --base origin/main
 ```
 
-完整的隔离规则检查与模拟压测需要 Docker 或 Podman，且 Linux 资源限制可用。下面使用 Docker。质量镜像与用于目标项目构建的通用沙箱镜像各有用途。
+完整的隔离规则检查与模拟压测需要 Docker 或 Podman，且 Linux 资源限制可用。下列质量镜像命令使用 Docker，请先回到本工具仓库根目录执行。末行检查目标项目的沙箱配置，需要换成实际配置路径。质量镜像与用于目标项目构建的通用沙箱镜像各有用途。
 
 ```bash
 docker build -f docker/quality.Dockerfile -t aicov-quality:local .
@@ -74,7 +74,7 @@ aicov security --image-id "$image_id"
 aicov load --image-id "$image_id"
 aicov load --profile staged --image-id "$image_id"
 # 目标项目构建沙箱的配置见 README 和配置文件
-aicov sandbox --check
+aicov --config /absolute/path/to/trusted-project/aicoverage.toml sandbox --check
 ```
 
 运行失败时先看返回码和报告中对应的检查名。返回 2 常见于未安装扫描依赖、容器不可用、镜像或资源限制不满足，以及证据缺失或过期。恢复条件后重跑该项。不要把未执行当作通过。扫描仍有静态提示时，应查看规则和具体位置，再判断是否存在实际风险。
@@ -99,4 +99,4 @@ aicov sandbox --check
 
 质量检查是本项目新增的防御性能力。RAE 和 ARTEX 尚未作为依赖或运行框架接入。外部研究项目不能自动提高覆盖率或证明测试有效，后续如需接入，应先核实用途、许可与接口，制定独立验收用例。
 
-本说明的功能摘要由 Codex 提炼脱敏，DeepSeek Harness 于 2026-12-29 只读润色，Codex 核对源码并补充上述操作、交付记录和 Java 能力限制。未向外部模型发送项目文件、内部路径或凭据。DeepSeek 的文字建议不构成代码审计结论。
+本说明的功能摘要由 Codex 提炼脱敏，DeepSeek Harness 于 2026-12-29 通过任务 guide-20261229 只读润色，Codex 核对源码并补充上述操作、交付记录和 Java 能力限制。未向外部模型发送项目文件、内部路径或凭据。DeepSeek 的文字建议不构成代码审计结论。
