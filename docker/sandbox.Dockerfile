@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         autoconf automake libtool pkg-config \
         ca-certificates \
         python3 python3-pip \
-    && pip3 install --break-system-packages --no-cache-dir pytest \
+    && pip3 install --break-system-packages --no-cache-dir pytest defusedxml \
     && rm -rf /var/lib/apt/lists/*
 
 # 非 root 运行（--user $(id -u):$(id -g) 时以数字 uid 执行，无需 passwd 条目）

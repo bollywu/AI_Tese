@@ -6,6 +6,13 @@
 
 > **Acknowledgements / 致谢**：本项目的调用链分析、增量扫描、知识库构建与 Agent 编排，分别得益于 [codegraph](https://github.com/colbymchenry/codegraph)（colbymchenry）、[open-code-review](https://github.com/alibaba/open-code-review)（Alibaba）、[wikirize](https://github.com/tmih06/wikirize)（tmih06）与**腾讯 CodeBuddy 团队**（[Agent SDK](https://www.codebuddy.ai)）的开源贡献。完整清单见文末「[第三方开源依赖与致谢](#第三方开源依赖与致谢)」。
 
+## 安全与质量检查
+
+使用 `pip install -e '.[quality]'` 安装本地工具，再执行 `aicov scan`。
+`aicov security` 和 `aicov load` 使用固定的离线容器样例，隔离失败时停止。
+`aicov report --list` 和 `aicov dash` 可查看结果。静态告警仅供复核。
+参阅[使用指南](docs/QUALITY.md)、[方案](docs/PLAN_security_quality.md)及[变更记录](CHANGELOG.md)。
+
 ## 核心特性
 
 - **开箱即用**：一份 `aicoverage.toml` 放进目标项目根即可接入，支持 CLI 程序与"库 + 驱动程序"两种形态
@@ -75,7 +82,7 @@ aicov sandbox --check                  # 检查 docker/podman 可用性
 #   enabled = true
 #   说明：同路径 bind mount（gcov 的 .gcno/.gcda 路径编译期固化）；测试阶段默认
 #   --network=none（loopback 仍可用，harness local_server 不受影响）；构建阶段默认
-#   允许网络；runtime 不可用自动降级宿主机直跑并告警
+#   允许网络；runtime 不可用时停止任务
 #   agent_shims（默认开）：agent Bash 的编译/构建类命令（gcc/make/cmake…）经 PATH
 #   shim 透明转发进同一容器（stdio 直通）；ls/grep 等低风险命令照常本地跑，
 #   可用 agent_shim_commands 自定义接管清单、agent_shims=false 关闭
@@ -170,7 +177,7 @@ aicov html --from-json path/to/coverage.json --out ./report
 | `[llm]` | max_cost_usd / max_total_tokens | 全局预算闸门（0=不限）：单次闭环累计花费/token 超限即 `early_stop(budget_exhausted)` |
 | `[knowledge]` | kb_dir / badcase_dir / few_shots_dir / prompts_dir | 按项目自备的知识资源；prompts_dir 可整份覆盖内置 prompt |
 | `[guard]` | blocked_commands | 额外命令黑名单（正则，hooks 硬拦截） |
-| `[sandbox]` | enabled / runtime / image / network_build / network_test / memory / cpus / pids_limit / python / shell / collect_in_container / extra_args / agent_shims / agent_shim_commands / agent_timeout / network_agent | 执行面沙箱（默认关）。enabled=true 时插桩构建与 pytest+gcov 在容器内执行（同路径挂载，gcov 采集也在容器内保证 gcc/gcov 同源）；agent_shims=true 时 agent Bash 的编译/构建类命令（gcc/make/cmake…）经 PATH shim 透明转发进同一容器，可用 agent_shim_commands 自定义清单；先 `aicov sandbox` 构建通用基础镜像，runtime 不可用自动降级宿主机并在 events.jsonl 记 SANDBOX_UNAVAILABLE |
+| `[sandbox]` | enabled / runtime / image / network_build / network_test / memory / cpus / pids_limit / python / shell / collect_in_container / extra_args / agent_shims / agent_shim_commands / agent_timeout / network_agent | 执行面沙箱（默认关）。enabled=true 时插桩构建与 pytest+gcov 在容器内执行（同路径挂载，gcov 采集也在容器内保证 gcc/gcov 同源）；agent_shims=true 时 agent Bash 的编译/构建类命令（gcc/make/cmake…）经 PATH shim 透明转发进同一容器，可用 agent_shim_commands 自定义清单；先 `aicov sandbox` 构建通用基础镜像，runtime 不可用时停止任务 |
 
 ## 生成的测试约定
 
@@ -278,7 +285,7 @@ AIcoverage/
 
 ## 环境要求
 
-- python ≥ 3.11（核心确定性阶段零第三方依赖）
+- python ≥ 3.11（JUnit 解析依赖 defusedxml，由项目安装时引入）
 - gcc ≥ 9（`gcov -i` JSON 中间格式；gcc 12 起输出 gzip）
 - LLM 阶段：`codebuddy-agent-sdk`（`pip install -e ".[agent]"`）+ 可用的 CodeBuddy 认证
 

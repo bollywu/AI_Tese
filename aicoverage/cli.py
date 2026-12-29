@@ -12,6 +12,7 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+import os
 import asyncio
 import json
 import sys
@@ -22,10 +23,15 @@ from .config import ProjectConfig, load_config
 
 
 def main() -> int:
-    # Environment-level config (auth etc.) loads before anything: $AICOV_ENV > AIcoverage/.env
-    from .env import load_env_file
-    load_env_file()
+    from .sandbox import SandboxUnavailable
+    try:
+        return _main()
+    except SandboxUnavailable as exc:
+        print(f"隔离检查失败：{exc}", file=sys.stderr)
+        return 2
 
+
+def _main() -> int:
     parser = argparse.ArgumentParser(
         prog="aicov",
         description="AIcoverage — 面向任意 C/C++ 项目的自动化测试覆盖率闭环",
@@ -92,6 +98,7 @@ def main() -> int:
     p_mr.add_argument("--yes", "-y", action="store_true", help="跳过启动确认")
     p_mr.add_argument("--verbose", "-v", action="store_true")
 
+    p_mr.add_argument("--quality-run", help="附上已完成的本地质量检查摘要（不触发检查）")
     p_kb = sub.add_parser("kb", help="构建代码知识库（wiki/，wikirize 方法论适配）——"
                                      "供闭环 agent 导航，降低源码探索成本")
     p_kb.add_argument("--force", action="store_true", help="已有 wiki 也强制重建")
@@ -115,16 +122,41 @@ def main() -> int:
     p_dash.add_argument("--port", type=int, default=None,
                         help="端口（默认 [dashboard].port，缺省 8000）")
 
+    scan = sub.add_parser("scan", help="本地静态检查与离线证据导入")
+    scan.add_argument("--base", help="检查基线至 HEAD 的历史及变更 Python 文件")
+    scan.add_argument("--audit", type=Path)
+    scan.add_argument("--lock", type=Path)
+    scan.add_argument("--approved-sha256", help="已独立核验的审计报告摘要")
+    scan.add_argument("--diagnostics", type=Path)
+    scan.add_argument("--previous", type=Path)
+
+    security = sub.add_parser("security", help="隔离的合成安全回归")
+    security.add_argument("--image-id", help="本地质量镜像 ID (sha256:...)")
+    load = sub.add_parser("load", help="仅在隔离镜像内测试固定本地模拟服务")
+    load.add_argument("--image-id", help="本地质量镜像 ID (sha256:...)")
+    load.add_argument("--profile", choices=["smoke", "staged"], default="smoke")
     args = parser.parse_args()
+    if args.command in {"scan", "security", "load"}:
+        from .quality import run
+        cfg = (load_config(args.config) if args.config or os.getenv("AICOV_CONFIG")
+               or Path("aicoverage.toml").exists()
+               else ProjectConfig.minimal(Path.cwd()))
+        return run(cfg, args)
+
+    from .env import load_env_file
+    load_env_file()
 
     if args.command == "init":
         return _cmd_init(args)
 
     if args.verbose if hasattr(args, "verbose") else False:
-        import os
         os.environ["AICOV_VERBOSE"] = "1"
 
-    cfg = load_config(args.config)
+    if (args.command in {"report", "dash"} and not args.config
+            and not os.environ.get("AICOV_CONFIG") and not Path("aicoverage.toml").exists()):
+        cfg = ProjectConfig.minimal(Path.cwd())
+    else:
+        cfg = load_config(args.config)
 
     if args.command == "build":
         return _cmd_build(cfg, args)
@@ -405,6 +437,13 @@ async def _cmd_loop(cfg: ProjectConfig, args) -> int:
 
 async def _cmd_mr(cfg: ProjectConfig, args) -> int:
     from .mr_loop import run_mr_loop
+    attached = None
+    if args.quality_run:
+        from .quality import lookup
+        attached = lookup(cfg.runs_dir, args.quality_run)
+        if attached is None:
+            print("无效的质量报告")
+            return 2
 
     if not args.yes:
         print(f"即将启动 MR 增量闭环：项目={cfg.name} base={args.base} head={args.head}")
@@ -428,6 +467,7 @@ async def _cmd_mr(cfg: ProjectConfig, args) -> int:
         split_by=args.split_by,
         skip_scan=args.skip_scan,
         skip_coverage=args.skip_coverage,
+        quality_summary=attached,
     )
     return 0 if summary.get("status") == "done" else 2
 
@@ -445,8 +485,21 @@ async def _cmd_kb(cfg: ProjectConfig, args) -> int:
 # ── report ──────────────────────────────────────────────────────────
 
 def _cmd_report(cfg: ProjectConfig, args) -> int:
+    from .quality import lookup, render
+    if args.run_id and not args.list and args.run_id.startswith("Q_"):
+        data = lookup(cfg.runs_dir, args.run_id)
+        if data is None:
+            print("质量报告缺失或无效")
+            return 2
+        print(render(data))
+        return 0
     if args.list or not args.run_id:
         for d in sorted(cfg.runs_dir.iterdir()) if cfg.runs_dir.exists() else []:
+            if d.name.startswith("Q_"):
+                data = lookup(cfg.runs_dir, d.name)
+                if data:
+                    print(d.name, data["kind"], data["status"])
+                continue
             state_file = d / "loop_state.json"
             if state_file.exists():
                 s = json.loads(state_file.read_text(encoding="utf-8"))
@@ -478,6 +531,9 @@ def _cmd_dash(cfg: ProjectConfig, args) -> int:
         print("❌ 看板依赖未安装，请执行: pip install 'aicoverage[dashboard]'")
         return 2
     host = args.host or cfg.dashboard_host
+    if host not in ("localhost", "127.0.0.1", "::1"):
+        print("只读看板仅允许本机访问")
+        return 2
     port = args.port or cfg.dashboard_port
     app = create_app(cfg)
     print(f"▶ AIcoverage 看板: http://{host}:{port}"

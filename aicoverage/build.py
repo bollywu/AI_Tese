@@ -11,7 +11,6 @@ it only verifies two things:
 from __future__ import annotations
 
 import os
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -87,34 +86,21 @@ def is_fresh(cfg: ProjectConfig) -> tuple[bool, str]:
 def run_shell(cmd: str, cwd: Path, timeout: int = 3600,
               sandbox: "Any | None" = None,
               env: dict | None = None) -> tuple[int, str, float]:
-    """Run a shell command, return (rc, merged log, elapsed seconds).
-
-    sandbox 非空时走沙箱后端（DockerSandbox/HostSandbox），否则维持旧版
-    subprocess shell=True 直跑行为。
-    """
-    import time
-
-    start = time.time()
-    if sandbox is not None:
-        res = sandbox.run(cmd, cwd=cwd, env=env, timeout=timeout)
-        return res.rc, res.log, res.duration_s
-    try:
-        proc = subprocess.run(
-            cmd, shell=True, cwd=str(cwd), capture_output=True, text=True,
-            timeout=timeout, env=env,
-        )
-        log = (proc.stdout or "") + ("\n[stderr]\n" + proc.stderr if proc.stderr else "")
-        return proc.returncode, log, time.time() - start
-    except subprocess.TimeoutExpired as e:
-        out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-        return 124, f"TIMEOUT after {timeout}s\n{out}", time.time() - start
-    except OSError as e:
-        return 127, f"OSERROR: {e}", time.time() - start
+    """Compatibility entry point. Host execution uses one argument vector."""
+    from .sandbox import HostSandbox
+    backend = sandbox if sandbox is not None else HostSandbox()
+    res = backend.run(cmd, cwd=cwd, env=env, timeout=timeout)
+    return res.rc, res.log, res.duration_s
 
 
 def build(cfg: ProjectConfig, *, skip_clean: bool = False, log_dir: Path | None = None,
           sandbox: "Any | None" = None) -> BuildResult:
     """Run the instrumented build and verify it."""
+    if getattr(cfg, "sandbox_enabled", False):
+        from .sandbox import get_sandbox, is_isolated, SandboxUnavailable
+        sandbox = sandbox or get_sandbox(cfg)
+        if not is_isolated(sandbox):
+            raise SandboxUnavailable("构建要求容器隔离")
     result = BuildResult(ok=False, binary=cfg.binary_path)
 
     logs: list[str] = []

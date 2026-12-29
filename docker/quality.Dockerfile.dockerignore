@@ -1,0 +1,9 @@
+**
+!aicoverage/
+!aicoverage/__init__.py
+!aicoverage/config.py
+!aicoverage/hooks.py
+!aicoverage/quality.py
+!aicoverage/quality_worker.py
+!aicoverage/loadcheck.py
+!aicoverage/tools.py

@@ -19,7 +19,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
+from .junit import read_junit
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -85,19 +85,9 @@ def resolve_python(cfg: ProjectConfig) -> str:
 def _parse_junit(junit_path: Path) -> tuple[int, int, int, int]:
     """Parse junit.xml -> (tests, failures, errors, skipped)."""
     try:
-        root = ET.parse(junit_path).getroot()
-        # handle both <testsuites><testsuite/> and bare <testsuite/> structures
-        suites = root.findall(".//testsuite")
-        if not suites:
-            suites = [root] if root.tag == "testsuite" else []
-        t = f = e = s = 0
-        for su in suites:
-            t += int(su.get("tests", 0))
-            f += int(su.get("failures", 0))
-            e += int(su.get("errors", 0))
-            s += int(su.get("skipped", 0))
-        return t, f, e, s
-    except (ET.ParseError, OSError, ValueError):
+        _, counts = read_junit(junit_path)
+        return counts["tests"], counts["failures"], counts["errors"], counts["skipped"]
+    except (OSError, ValueError):
         return 0, 0, 0, 0
 
 
@@ -137,13 +127,22 @@ def run_tests(
     log_path = iter_dir / "pytest.log"
     coverage_path = iter_dir / "coverage.json"
 
+    from .sandbox import get_sandbox, is_isolated, SandboxUnavailable
+    if getattr(cfg, "sandbox_enabled", False):
+        sandbox = sandbox or get_sandbox(cfg)
+        if not is_isolated(sandbox):
+            raise SandboxUnavailable("测试要求容器隔离")
     in_sandbox = sandbox is not None and sandbox.name != "host"
     if in_sandbox and not python:
         # 容器内的解释器不能靠宿主机探测（resolve_python 检查的是宿主机 pytest）
         python = str(getattr(cfg, "sandbox_python", "python3") or "python3")
     py = python or resolve_python(cfg)
-    timeout = timeout or cfg.test_timeout
-    assert timeout > 0, "test.timeout 必须为正数（0 的语义是瞬间 kill 而非无限等待）"
+    timeout = cfg.test_timeout if timeout is None else timeout
+    if timeout <= 0:
+        raise ValueError("test.timeout 必须为正数")
+    if any(p.is_symlink() for p in (junit_path, log_path, coverage_path, iter_dir / "execution.json")):
+        raise ValueError("执行产物禁止使用符号链接")
+    previous = junit_path.stat() if junit_path.exists() else None
 
     # 1. Clear round counters (gcov: remove .gcda; go: empty GOCOVERDIR; java: delete exec)
     #    so this round's coverage reflects only this round's tests
@@ -186,7 +185,7 @@ def run_tests(
     result.log_path = log_path
 
     # 3. junit parsing
-    if junit_path.exists():
+    if junit_path.exists() and junit_path.stat() != previous:
         result.junit_path = junit_path
         result.tests, result.failures, result.errors, result.skipped = _parse_junit(junit_path)
 
@@ -199,7 +198,7 @@ def run_tests(
     # report can distinguish coverage sources.
     #
     # 沙箱模式下默认在容器内采集：.gcda 由容器内的 gcc 运行时写出，宿主机 gcov
-    # 版本一旦不匹配会整轮解析失败；同源采集彻底消除该风险，失败再回退宿主机。
+    # 版本一旦不匹配会整轮解析失败；同源采集彻底消除该风险，采集失败时停止。
     if collect_coverage:
         collected = False
         if in_sandbox and getattr(cfg, "sandbox_collect_in_container", True):
@@ -212,16 +211,7 @@ def run_tests(
             if cres.rc == 0 and coverage_path.exists():
                 collected = True
             else:
-                # run_id 从 AICOV_RUN_DIR 反推（executor 层不持有 run 上下文）
-                run_dir_env = os.environ.get("AICOV_RUN_DIR", "")
-                obs.emit_diagnostic(
-                    "SANDBOX_COLLECT_FALLBACK",
-                    Path(run_dir_env).name if run_dir_env else "",
-                    runs_dir=Path(run_dir_env).parent if run_dir_env else None,
-                    message=f"容器内 gcov 采集失败（rc={cres.rc}），回退宿主机采集",
-                    context={"log_tail": cres.log[-800:]},
-                )
-                print("      ⚠️ 容器内 gcov 采集失败，回退宿主机采集（注意 gcc/gcov 版本一致性）")
+                raise SandboxUnavailable(f"容器内覆盖率采集失败，退出码 {cres.rc}")
         if not collected:
             report = collect_coverage_artifact(cfg, coverage_path)
         result.coverage_path = coverage_path
@@ -231,6 +221,10 @@ def run_tests(
         result.verdict = "BLOCKED"
         result.failure_kind = "timeout_blocked"
         result.detail = f"pytest 超过 {timeout}s 被强制终止"
+    elif rc == 0 and (result.tests <= result.skipped or result.failures or result.errors):
+        result.verdict = "BLOCKED"
+        result.failure_kind = "env_blocked"
+        result.detail = "JUnit 证据缺失、无有效测试或与返回码不符"
     elif rc == 0:
         result.verdict = "PASS"
     elif rc in (3, 4, 5) or result.tests == 0:

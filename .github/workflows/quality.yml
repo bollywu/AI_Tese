@@ -1,0 +1,65 @@
+name: Quality
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/quality-assurance-v02']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Verify core without optional SDK
+        run: python -S -c "import aicoverage.cli, aicoverage.runner, aicoverage.agents"
+      - run: python -m pip install -e ".[quality,test,dashboard]" httpx2
+      - name: Check all commits introduced by this change
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TIP: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [[ "$BASE" =~ ^0+$ ]]; then BASE=57e29aa; fi
+          python scripts/check_history.py "$(git merge-base "$BASE" "$TIP")" "$TIP"
+      - name: Install CodeGraph for synthetic repository fixtures
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aicov-codegraph" --no-audit --no-fund @colbymchenry/codegraph@1.6.7
+          echo "$RUNNER_TEMP/aicov-codegraph/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Check required test tools
+        run: codegraph --version && python -c "import fastapi, httpx2, defusedxml"
+      - run: python -m pytest -q -rs
+      - name: Block medium and high static findings
+        run: python -m bandit -q -ll -r aicoverage tests scripts
+      - name: Static baseline summary
+        run: python -m aicoverage scan | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: Build isolated synthetic fixture
+        run: docker build -f docker/quality.Dockerfile -t aicov-quality:ci .
+      - name: Verify isolated policies
+        run: python -m aicoverage security --image-id "$(docker image inspect -f '{{.Id}}' aicov-quality:ci)"
+      - name: Smoke test isolated loopback
+        run: python -m aicoverage load --image-id "$(docker image inspect -f '{{.Id}}' aicov-quality:ci)"
+
+      - name: Run explicitly requested staged loopback profile
+        if: github.event_name == 'push' && matrix.python == '3.12' && contains(github.event.head_commit.message, '[staged-check]')
+        shell: bash
+        run: |
+          python -m aicoverage load --profile staged --image-id "$(docker image inspect -f '{{.Id}}' aicov-quality:ci)" | tee -a "$GITHUB_STEP_SUMMARY"
+          python - <<'PYTHON'
+          import json, os, pathlib
+          latest = max(pathlib.Path(".aicoverage/runs").glob("Q_*/load.json"), key=lambda p: p.stat().st_mtime_ns)
+          stages = json.loads(latest.read_text())
+          assert [row["users"] for row in stages] == [1, 3, 5]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
+              for row in stages:
+                  print(f"- {row['users']} users, {row['requests']} requests, {row['errors']} errors", file=report)
+          PYTHON

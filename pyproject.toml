@@ -5,16 +5,12 @@ description = "AIcoverage — 面向任意 C/C++ 项目的自动化测试闭环�
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = [
-    # 核心流程（配置/构建/gcov 解析/执行/状态机）纯标准库实现，零第三方依赖。
-    # Agent 编排依赖 codebuddy-agent-sdk，采用惰性导入（仅在 LLM 阶段需要），
-    # 因此不放进硬依赖——纯确定性阶段（build/coverage/report）可在任意
-    # python>=3.11 环境运行。
-]
+dependencies = ["defusedxml>=0.7.1,<1"]
 
 [project.optional-dependencies]
 agent = ["codebuddy-agent-sdk"]
 test = ["pytest"]
+quality = ["bandit==1.9.4", "detect-secrets>=1.5,<1.6", "unidiff>=0.7,<2"]
 dashboard = ["fastapi>=0.110", "uvicorn>=0.29"]
 
 [project.scripts]

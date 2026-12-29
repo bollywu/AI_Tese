@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 import re
-import xml.etree.ElementTree as ET
+from .junit import read_junit
 from pathlib import Path
 
 from .config import ProjectConfig
@@ -64,20 +64,9 @@ def _junit_cases(junit_path: Path) -> tuple[dict, list[dict]]:
     if not junit_path.exists():
         return stats, failed
     try:
-        root = ET.parse(junit_path).getroot()
-    except (ET.ParseError, OSError):
+        root, stats = read_junit(junit_path)
+    except (ValueError, OSError):
         return stats, failed
-    suites = root.findall(".//testsuite") or ([root] if root.tag == "testsuite" else [])
-    for su in suites:
-        for key in ("tests", "failures", "errors", "skipped"):
-            try:
-                stats[key] += int(su.get(key, 0))
-            except ValueError:
-                pass
-        try:
-            stats["time"] += float(su.get("time", 0) or 0)
-        except ValueError:
-            pass
     for case in root.iter("testcase"):
         for tag, kind in (("failure", "failure"), ("error", "error")):
             node = case.find(tag)

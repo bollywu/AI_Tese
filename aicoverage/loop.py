@@ -163,7 +163,7 @@ def _prompt_gen_fix(cfg: ProjectConfig, iter_dir: Path, problems: list[dict],
 
 
 def _snapshot_manifest_files(cfg: ProjectConfig, manifest: dict) -> dict[str, str]:
-    """快照 manifest 声明文件的（相对路径 → 内容 sha1），用于比对 gen 修复是否落盘。
+    """快照 manifest 声明文件的（相对路径 → 内容 sha256），用于比对 gen 修复是否落盘。
 
     若 verify 时序上读到旧文件（gen 修复晚于 verify 快照），此指纹可揭示
     "gen 实际改动了文件但 verify 报告基于旧版"的假早停。
@@ -173,7 +173,7 @@ def _snapshot_manifest_files(cfg: ProjectConfig, manifest: dict) -> dict[str, st
     for f in manifest.get("test_files", []):
         p = cfg.test_dir / f
         try:
-            snap[str(f)] = hashlib.sha1(p.read_bytes()).hexdigest()
+            snap[str(f)] = hashlib.sha256(p.read_bytes()).hexdigest()
         except OSError:
             snap[str(f)] = ""
     return snap

@@ -6,6 +6,19 @@ An automated **test-coverage closure loop for any C/C++ project**: **requirement
 
 > **Acknowledgements**: The call-graph analysis, incremental scanning, knowledge-base construction, and Agent orchestration of this project benefit respectively from [codegraph](https://github.com/colbymchenry/codegraph) (colbymchenry), [open-code-review](https://github.com/alibaba/open-code-review) (Alibaba), [wikirize](https://github.com/tmih06/wikirize) (tmih06), and the **Tencent CodeBuddy team** ([Agent SDK](https://www.codebuddy.ai)). Full credits are listed in the "Third-party open-source dependencies and acknowledgements" section at the end.
 
+## Security and quality checks
+
+Host builds accept a single executable with quoted arguments. Shell expansion, pipelines
+and redirection are unsupported. Use reviewed build scripts for complex commands.
+When isolation is enabled, a missing runtime stops the job.
+
+Install the optional tools with `pip install -e '.[quality]'` and run `aicov scan`.
+Bandit findings are observations. Use `aicov scan --base origin/main` to include
+commit history. For isolated synthetic checks, build the local quality image
+and supply its ID to `aicov security` or `aicov load`. Neither falls back to the host.
+Review runs with `aicov report --list` and the loopback-only `aicov dash`.
+See the [guide](docs/QUALITY.md) and [changelog](CHANGELOG.md).
+
 ## Core Features
 
 - **Out-of-the-box**: drop a single `aicoverage.toml` into your target project root to integrate; supports both CLI programs and "library + driver" projects
@@ -259,7 +272,7 @@ AIcoverage/
 
 ## Environment Requirements
 
-- python ≥ 3.11 (zero third-party dependencies in the core deterministic phase)
+- python ≥ 3.11 (JUnit parsing uses defusedxml)
 - gcc ≥ 9 (`gcov -i` JSON intermediate format; gzip output since gcc 12)
 - LLM phase: `codebuddy-agent-sdk` (`pip install -e ".[agent]"`) + working CodeBuddy authentication
 

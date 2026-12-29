@@ -16,6 +16,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from ..quality import lookup
+
 RUN_TYPE_LOOP = "loop"
 RUN_TYPE_MR = "mr"
 RUN_TYPE_ANALYZE = "analyze"
@@ -101,7 +103,13 @@ def scan_runs(runs_dir: Path) -> list[dict[str, Any]]:
     if not runs_dir.exists():
         return out
     for d in runs_dir.iterdir():
-        if not d.is_dir():
+        if d.is_symlink() or not d.is_dir():
+            continue
+        if d.name.startswith("Q_"):
+            detail = get_run(runs_dir, d.name)
+            if detail:
+                detail.pop("summary")
+                out.append(detail)
             continue
         state_file = d / "loop_state.json"
         mr_file = d / "mr_summary.json"
@@ -129,8 +137,19 @@ def scan_runs(runs_dir: Path) -> list[dict[str, Any]]:
 
 def get_run(runs_dir: Path, run_id: str) -> dict[str, Any] | None:
     """单个 run 详情：摘要 + 原始状态/摘要 JSON。run 不存在返回 None。"""
+    if not run_id or run_id in {".", ".."} or Path(run_id).name != run_id:
+        return None
+    if run_id.startswith("Q_"):
+        data = lookup(runs_dir, run_id)
+        if not data:
+            return None
+        return dict(run_id=run_id, type=data["kind"], status=data["status"],
+                    created_at=data["created_at"], finished_at="", duration_sec=None,
+                    exit_reason=", ".join(x["name"] + "=" + x["reason"] for x in data["checks"]
+                                          if x["status"] not in {"passed", "skipped"}),
+                    summary=data, checks=len([x for x in data["checks"] if x["status"] != "skipped"]))
     run_dir = runs_dir / run_id
-    if not run_dir.is_dir():
+    if run_dir.is_symlink() or not run_dir.is_dir():
         return None
     state_file = run_dir / "loop_state.json"
     mr_file = run_dir / "mr_summary.json"
