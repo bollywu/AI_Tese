@@ -1,5 +1,8 @@
 # AIcoverage
 
+[完整中文项目说明 · DeepSeek 润色](docs/PROJECT_GUIDE_zh.md) · [479 条低危逐项复核](docs/LOW_FINDINGS_REVIEW.md)
+
+
 > **🌐 语言切换 / Language**：[中文（简体）](README_zh.md) · [English](README.md)
 
 面向**任意 C/C++ 项目**的自动化测试覆盖率闭环：**需求解析 → 测试生成 → 本地执行 → gcov 覆盖率分析 → 迭代补测**，直到函数/分支覆盖率达标或触发早停。

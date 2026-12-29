@@ -1,5 +1,8 @@
 # AIcoverage
 
+[完整中文项目说明 · DeepSeek 润色](docs/PROJECT_GUIDE_zh.md) · [479 条低危逐项复核](docs/LOW_FINDINGS_REVIEW.md)
+
+
 > **🌐 Language / 语言切换**: [English](README.md) · [中文（简体）](README_zh.md)
 
 An automated **test-coverage closure loop for any C/C++ project**: **requirement parsing → test generation → local execution → gcov coverage analysis → iterative gap-filling**, until function/branch coverage meets the threshold or early-stop triggers.

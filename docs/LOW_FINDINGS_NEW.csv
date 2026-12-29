@@ -1,0 +1,14 @@
+﻿id,file,line,rule,review,expression
+N001,tests/test_core.py,92,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,"sp.run([str((exe_a.parent / 'foo_a').resolve()), 'run'], cwd=exe_a.parent, capture_output=True, timeout=30).returncode == 3"
+N002,tests/test_core.py,159,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,"sp.run([str((d / 'foo_bin').resolve()), 'run'], cwd=d, capture_output=True, timeout=30).returncode == 3"
+N003,tests/test_tool_resolution.py,25,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,installed('codegraph') == str(trusted)
+N004,tests/test_tool_resolution.py,26,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,callgraph._resolve_binary() == str(trusted)
+N005,tests/test_tool_resolution.py,37,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,executor.resolve_python(cfg) == str(path)
+N006,tests/test_tool_resolution.py,58,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,GoBackend()._go_bin(SimpleNamespace(source_path=tmp_path)) == str(trusted)
+N007,tests/test_tool_resolution.py,72,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,"source.extract_functions_ctags(tmp_path, [file])[0].name == 'f'"
+N008,tests/test_tool_resolution.py,84,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,"ocrscan.run_ocr_review(tmp_path, 'main', 'HEAD')[0] == []"
+N009,tests/test_tool_resolution.py,67,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,argv[0] == str(ctags)
+N010,tests/test_tool_resolution.py,68,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,"argv[-2:] == ['--', str(file)]"
+N011,tests/test_tool_resolution.py,69,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,kwargs['timeout'] == 120
+N012,tests/test_tool_resolution.py,80,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,argv[0] == str(binary)
+N013,tests/test_tool_resolution.py,81,B101,新增回归断言，验证工具路径、参数边界或合成程序预期退出码；保留且正常pytest执行。,kwargs['cwd'] == str(tmp_path)

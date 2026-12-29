@@ -1,0 +1,1496 @@
+﻿id,baseline,file,line,rule,status,review,source
+L0001,49951e4,aicoverage/backends/go_backend.py,20,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"19 import shutil
+20 import subprocess
+21 from dataclasses import dataclass, replace"
+L0002,49951e4,aicoverage/backends/go_backend.py,126,B603,已加固，规则仍提示,已加固Go可执行文件解析，限定绝对PATH或明确配置路径；参数来自可信项目配置，1800秒上限，失败抛出异常。,"125         try:
+126             proc = subprocess.run(cmd, cwd=str(cfg.source_path), capture_output=True,
+127                                   text=True, timeout=1800)
+128         except subprocess.TimeoutExpired:"
+L0003,49951e4,aicoverage/callgraph.py,24,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"23 import sqlite3
+24 import subprocess
+25 from collections import deque"
+L0004,49951e4,aicoverage/callgraph.py,52,B603,已加固，规则仍提示,已加固CodeGraph路径解析；拒绝相对覆盖路径，参数以列表传递，JSON查询有超时。,"51     try:
+52         result = subprocess.run(
+53             [binary, *args, ""--json""],
+54             capture_output=True, text=True, timeout=timeout, cwd=str(cwd),
+55         )
+56     except FileNotFoundError as e:"
+L0005,49951e4,aicoverage/callgraph.py,87,B603,已加固，规则仍提示,已加固CodeGraph路径；sync子命令固定，项目索引操作需信任目标，超时受限，返回状态交调用方。,"86     if is_indexed(source_path) and not force:
+87         result = subprocess.run(
+88             [binary, ""sync""], cwd=str(source_path),
+89             capture_output=True, text=True, timeout=timeout,
+90         )
+91         return {""action"": ""sync"", ""already_indexed"": True,"
+L0006,49951e4,aicoverage/callgraph.py,97,B603,已加固，规则仍提示,已加固CodeGraph路径；仅index/init及可选force标记，超时受限，返回状态交调用方。,"96         cmd.append(""--force"")
+97     result = subprocess.run(cmd, cwd=str(source_path), capture_output=True,
+98                             text=True, timeout=timeout)
+99     return {""action"": cmd[1], ""returncode"": result.returncode,"
+L0007,49951e4,aicoverage/cli.py,226,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"225     """"""构建/检查通用沙箱基础镜像（不依赖项目配置）。""""""
+226     import subprocess as sp
+227     from .sandbox import detect_runtime"
+L0008,49951e4,aicoverage/cli.py,246,B603,复核后保留,保留，容器运行时经探测解析为绝对路径；build参数为可信镜像配置，无宿主shell；交互式构建保留用户中断能力。,"245     print(f""▶ 构建通用沙箱镜像 {args.image}（{rt}，一次性构建、所有项目复用）"")
+246     proc = sp.run([rt, ""build"", ""-f"", str(dockerfile), ""-t"", args.image,
+247                    str(dockerfile.parent)])
+248     if proc.returncode == 0:"
+L0009,49951e4,aicoverage/executor.py,20,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"19 import shutil
+20 import subprocess
+21 import sys"
+L0010,49951e4,aicoverage/executor.py,71,B603,已加固，规则仍提示,已加固解释器查找，排除相对PATH，显式配置解析为文件；固定pytest版本查询，30秒上限。,"70         try:
+71             proc = subprocess.run(
+72                 [py, ""-m"", ""pytest"", ""--version""],
+73                 capture_output=True, text=True, timeout=30,
+74             )
+75             if proc.returncode == 0:"
+L0011,49951e4,aicoverage/executor.py,172,B603,已加固，规则仍提示,已加固解释器路径；运行可信项目测试，目标参数来自配置，超时受限；代码可信与隔离仍是前提。,"171         try:
+172             proc = subprocess.run(
+173                 cmd, cwd=str(cfg.source_path), capture_output=True, text=True,
+174                 timeout=timeout,
+175                 env=_build_env(cfg),
+176             )
+177             log = (proc.stdout or """") + (""\n[stderr]\n"" + proc.stderr if proc.stderr else """")"
+L0012,49951e4,aicoverage/gcov.py,26,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"25 import os
+26 import subprocess
+27 from dataclasses import dataclass, field"
+L0013,49951e4,aicoverage/gcov.py,358,B603,已加固，规则仍提示,已加固gcov可执行路径解析，固定标记与覆盖率文件参数，逐文件超时受限。,"357         try:
+358             subprocess.run(
+359                 [gcov_bin, ""-i"", ""-b"", ""-c"", str(gcno)],
+360                 cwd=sub, capture_output=True, timeout=timeout_per_file,
+361             )
+362         except (subprocess.TimeoutExpired, OSError):"
+L0014,49951e4,aicoverage/history.py,2,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"1 """"""Check every introduced text line in a Git range. Never print matched text.""""""
+2 import subprocess
+3 from .tools import installed"
+L0015,49951e4,aicoverage/history.py,11,B603,复核后保留,保留，Git经installed解析，参数为固定子命令及核验过的提交引用；60秒超时，不输出匹配原文。,"10     def git(*args):
+11         return subprocess.check_output([installed(""git""), *args], cwd=root, timeout=60, stderr=subprocess.DEVNULL)
+12"
+L0016,49951e4,aicoverage/isolated.py,5,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"4 from .tools import installed
+5 import subprocess
+6 import uuid"
+L0017,49951e4,aicoverage/isolated.py,40,B603,复核后保留,保留，运行时为绝对路径，固定隔离参数、镜像ID及样例，不接受任意目标；执行超时与输出大小均有限制。,"39     try:
+40         proc = subprocess.run(argv, capture_output=True, timeout=115 if mode == ""staged"" else 35)
+41         if proc.returncode or len(proc.stdout) > 32768:"
+L0018,49951e4,aicoverage/isolated.py,56,B603,复核后保留,保留，固定rm -f及本次生成容器名，12秒清理上限；清理异常不能视为验收成功。,"55         if proc is None or proc.returncode:
+56             subprocess.run([engine, ""rm"", ""-f"", name], capture_output=True, timeout=12)"
+L0019,49951e4,aicoverage/mrdiff.py,16,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"15 import re
+16 import subprocess
+17 from .tools import installed"
+L0020,49951e4,aicoverage/mrdiff.py,55,B603,复核后保留,保留，Git绝对路径，rev-parse使用end-of-options且限定commit，超时受限。,"54         binary = installed(""git"")
+55         refs = [subprocess.check_output(
+56             [binary, ""rev-parse"", ""--verify"", ""--end-of-options"", ref + ""^{commit}""],
+57             cwd=source_path, timeout=timeout, stderr=subprocess.DEVNULL).decode().strip()
+58             for ref in (base_ref, head_ref)]"
+L0021,49951e4,aicoverage/mrdiff.py,59,B603,复核后保留,保留，Git绝对路径，禁外部diff及textconv，已核验提交ID，--分隔路径，失败抛出异常。,"58             for ref in (base_ref, head_ref)]
+59         result = subprocess.run(
+60             [binary, ""diff"", ""--no-ext-diff"", ""--no-textconv"", ""-U0"", ""--relative"",
+61              *refs, ""--"", *globs],
+62             capture_output=True, cwd=str(source_path), timeout=timeout, check=True,
+63         )
+64         diff_text = result.stdout.decode(""utf-8"", errors=""replace"")"
+L0022,49951e4,aicoverage/ocrscan.py,31,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"30 import shutil
+31 import subprocess
+32 from pathlib import Path"
+L0023,49951e4,aicoverage/ocrscan.py,207,B603,已加固，规则仍提示,已加固OCR绝对工具路径解析，参数列表传递版本与输出选项，超时受限；使用者须认可配置的外部模型。,"206     ]
+207     result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+208                             cwd=str(source_path))
+209     raw = """""
+L0024,49951e4,aicoverage/quality.py,7,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"6 import re
+7 import subprocess
+8 from .tools import installed"
+L0025,49951e4,aicoverage/quality.py,139,B603,复核后保留,保留，Git绝对路径，核验commit引用并终止选项解析，5秒超时。,"138             try:
+139                 info[field] = subprocess.check_output(
+140                     [installed(""git""), ""rev-parse"", ""--verify"", ""--end-of-options"", ref + ""^{commit}""],
+141                     cwd=root, timeout=5, stderr=subprocess.DEVNULL, text=True).strip()
+142             except (OSError, subprocess.SubprocessError):"
+L0026,49951e4,aicoverage/sandbox.py,27,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"26 import shutil
+27 import subprocess
+28 import sys"
+L0027,49951e4,aicoverage/sandbox.py,100,B603,复核后保留,保留，显式shell=False，拒绝复合命令；执行目标来自用户认可的构建配置，不承诺任意程序隔离。,"99             proc = subprocess.run(
+100                 argv, shell=False, cwd=str(cwd), capture_output=True, text=True,
+101                 timeout=timeout, env=run_env,
+102             )
+103             log = (proc.stdout or """") + (""\n[stderr]\n"" + proc.stderr if proc.stderr else """")
+104             rc: int = proc.returncode"
+L0028,49951e4,aicoverage/sandbox.py,181,B603,复核后保留,保留，宿主仅启动已解析容器运行时；shell脚本通过stdin交给容器，是经认可的构建功能；有执行超时。,"180             # 走 -c 拼接会陷入引号地狱；stdin 方式零转义
+181             proc = subprocess.run(
+182                 argv, input=cmd, capture_output=True, text=True,
+183                 timeout=timeout + 60,          # 容器启动开销宽限
+184             )
+185             log = (proc.stdout or """") + (""\n[stderr]\n"" + proc.stderr if proc.stderr else """")"
+L0029,49951e4,aicoverage/sandbox.py,217,B603,复核后保留,保留，容器转发采用参数列表，保留stdin；仅用于认可的编译命令及镜像，有默认1800秒执行上限。,"216         try:
+217             proc = subprocess.run(argv, timeout=timeout or None)   # stdio 继承
+218             rc: int = proc.returncode"
+L0030,49951e4,aicoverage/sandbox.py,272,B603,复核后保留,保留，已解析运行时路径，固定版本查询参数，10秒超时。,"271         try:
+272             proc = subprocess.run(
+273                 [runtime, ""version"", ""--format"", ""{{.Server.Version}}""],
+274                 capture_output=True, text=True, timeout=10,
+275             )
+276             ok = proc.returncode == 0 and bool((proc.stdout or """").strip())"
+L0031,49951e4,aicoverage/scanning.py,6,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"5 from pathlib import Path
+6 import subprocess
+7 from .tools import installed"
+L0032,49951e4,aicoverage/scanning.py,76,B603,复核后保留,保留，Git绝对路径，固定只读子命令及已核验引用，30秒超时。,"75 def git(root, *args):
+76     return subprocess.check_output([installed(""git""), *args], cwd=root, timeout=30, stderr=subprocess.DEVNULL)
+77"
+L0033,49951e4,aicoverage/scanning.py,94,B603,复核后保留,保留，当前解释器在隔离模块模式执行固定Bandit模块，文件来自Git且校验根目录、符号链接；90秒上限。,"93         batch = files[start:start+100]
+94         proc = subprocess.run([sys.executable, ""-I"", ""-m"", ""bandit"", ""-q"", ""-f"", ""json"",
+95                                *map(str, batch)], capture_output=True, timeout=90)
+96         if proc.returncode not in (0, 1) or not proc.stdout:"
+L0034,49951e4,aicoverage/source.py,17,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"16 import shutil
+17 import subprocess
+18 from dataclasses import dataclass"
+L0035,49951e4,aicoverage/source.py,96,B603,已加固，规则仍提示,已加固ctags绝对路径，--分隔绝对文件参数，结果相对目标根解析；120秒上限。,"95     try:
+96         proc = subprocess.run(
+97             [ctags, ""--output-format=json"", ""-f"", ""-"",
+98              ""--kinds-c=f"", ""--kinds-c++=f"", ""--fields=+n"",
+99              *[str(p) for p in files]],
+100             capture_output=True, text=True, timeout=120, cwd=source_root,
+101         )
+102     except (subprocess.TimeoutExpired, OSError):"
+L0036,49951e4,tests/test_badcase.py,21,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"20         entries = parse_badcases(_BASE_PATH)
+21         assert len(entries) >= 10
+22         ids = {e.id for e in entries}"
+L0037,49951e4,tests/test_badcase.py,23,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"22         ids = {e.id for e in entries}
+23         assert ""AICB-001"" in ids and ""AICB-010"" in ids
+24         # 字段抽取"
+L0038,49951e4,tests/test_badcase.py,26,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"25         e1 = next(e for e in entries if e.id == ""AICB-001"")
+26         assert ""HookMatcher"" in e1.title
+27         assert e1.category == ""sdk-config"""
+L0039,49951e4,tests/test_badcase.py,27,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"26         assert ""HookMatcher"" in e1.title
+27         assert e1.category == ""sdk-config""
+28         assert e1.prevention  # 预防规则非空"
+L0040,49951e4,tests/test_badcase.py,28,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"27         assert e1.category == ""sdk-config""
+28         assert e1.prevention  # 预防规则非空
+29"
+L0041,49951e4,tests/test_badcase.py,31,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"30     def test_missing_file_returns_empty(self, tmp_path):
+31         assert parse_badcases(tmp_path / ""nope.md"") == []
+32"
+L0042,49951e4,tests/test_badcase.py,36,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"35         f.write_text(""随机文本，没有条目格式\n"", encoding=""utf-8"")
+36         assert parse_badcases(f) == []
+37"
+L0043,49951e4,tests/test_badcase.py,47,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"46         hint = badcase_hint(_MinCfg())
+47         assert ""badcase 速查"" in hint
+48         assert ""AICB-009"" in hint           # gen-quality 条目出现在索引"
+L0044,49951e4,tests/test_badcase.py,48,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"47         assert ""badcase 速查"" in hint
+48         assert ""AICB-009"" in hint           # gen-quality 条目出现在索引
+49         assert ""断言预期值必须来自源码"" in hint  # gen-quality 摘要的预防规则"
+L0045,49951e4,tests/test_badcase.py,49,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"48         assert ""AICB-009"" in hint           # gen-quality 条目出现在索引
+49         assert ""断言预期值必须来自源码"" in hint  # gen-quality 摘要的预防规则
+50         # 非 gen-quality 条目进索引但不进详情摘要（摘要段以""直接相关的条目摘要""开头）"
+L0046,49951e4,tests/test_badcase.py,52,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"51         summary_part = hint.split(""条目摘要："", 1)[-1]
+52         assert ""HookMatcher"" not in summary_part
+53"
+L0047,49951e4,tests/test_badcase.py,62,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"61         monkeypatch.setattr(bc, ""_BASE_PATH"", tmp_path / ""no_base.md"")
+62         assert bc.badcase_hint(_MinCfg()) == """"
+63"
+L0048,49951e4,tests/test_badcase.py,76,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"75         result = merge_candidates(tmp_path, [self._cand()])
+76         assert len(result[""merged""]) == 1 and not result[""rejected""]
+77         # 编号从 BASE 最大号(010)+1 开始，避免与工具级撞号"
+L0049,49951e4,tests/test_badcase.py,78,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"77         # 编号从 BASE 最大号(010)+1 开始，避免与工具级撞号
+78         assert result[""merged""][0][""id""] == ""AICB-011""
+79         # round-trip：写进去的能解析回来"
+L0050,49951e4,tests/test_badcase.py,81,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"80         entries = parse_badcases(project_badcases_path(tmp_path))
+81         assert len(entries) == 1
+82         assert entries[0].id == ""AICB-011"""
+L0051,49951e4,tests/test_badcase.py,82,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"81         assert len(entries) == 1
+82         assert entries[0].id == ""AICB-011""
+83         assert entries[0].title == ""测试条目"""
+L0052,49951e4,tests/test_badcase.py,83,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"82         assert entries[0].id == ""AICB-011""
+83         assert entries[0].title == ""测试条目""
+84         assert entries[0].prevention == ""必须做X"""
+L0053,49951e4,tests/test_badcase.py,84,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"83         assert entries[0].title == ""测试条目""
+84         assert entries[0].prevention == ""必须做X""
+85"
+L0054,49951e4,tests/test_badcase.py,90,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"89         result = merge_candidates(tmp_path, [bad])
+90         assert not result[""merged""]
+91         assert ""缺必填字段"" in result[""rejected""][0][""reason""]"
+L0055,49951e4,tests/test_badcase.py,91,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"90         assert not result[""merged""]
+91         assert ""缺必填字段"" in result[""rejected""][0][""reason""]
+92"
+L0056,49951e4,tests/test_badcase.py,97,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"96         result = merge_candidates(tmp_path, [dup])
+97         assert not result[""merged""]
+98         assert ""重复"" in result[""rejected""][0][""reason""]"
+L0057,49951e4,tests/test_badcase.py,98,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"97         assert not result[""merged""]
+98         assert ""重复"" in result[""rejected""][0][""reason""]
+99"
+L0058,49951e4,tests/test_badcase.py,103,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"102         result = merge_candidates(tmp_path, [self._cand(""同标题""), self._cand(""同标题"")])
+103         assert len(result[""merged""]) == 1
+104         assert len(result[""rejected""]) == 1"
+L0059,49951e4,tests/test_badcase.py,104,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"103         assert len(result[""merged""]) == 1
+104         assert len(result[""rejected""]) == 1
+105"
+L0060,49951e4,tests/test_badcase.py,108,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"107         result = merge_candidates(tmp_path, [""不是对象""])
+108         assert result[""rejected""][0][""reason""] == ""非对象结构""
+109"
+L0061,49951e4,tests/test_badcase.py,115,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"114         result = merge_candidates(tmp_path, [bad, self._cand(""好条目"")])
+115         assert len(result[""merged""]) == 1
+116         assert result[""merged""][0][""title""] == ""好条目"""
+L0062,49951e4,tests/test_badcase.py,116,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"115         assert len(result[""merged""]) == 1
+116         assert result[""merged""][0][""title""] == ""好条目""
+117"
+L0063,49951e4,tests/test_badcase.py,121,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"120         r2 = merge_candidates(tmp_path, [self._cand(""第二条"")])
+121         assert r1[""merged""][0][""id""] == ""AICB-011""
+122         assert r2[""merged""][0][""id""] == ""AICB-012"""
+L0064,49951e4,tests/test_badcase.py,122,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"121         assert r1[""merged""][0][""id""] == ""AICB-011""
+122         assert r2[""merged""][0][""id""] == ""AICB-012""
+123"
+L0065,49951e4,tests/test_badcase.py,132,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"131         hint = badcase_hint(_MinCfg())
+132         assert ""项目特有坑XYZ"" in hint
+133"
+L0066,49951e4,tests/test_badcase.py,136,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"135         result = merge_candidates(tmp_path, [])
+136         assert result[""merged""] == []
+137         assert not project_badcases_path(tmp_path).exists()   # 不创建空库文件"
+L0067,49951e4,tests/test_badcase.py,137,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"136         assert result[""merged""] == []
+137         assert not project_badcases_path(tmp_path).exists()   # 不创建空库文件
+138"
+L0068,49951e4,tests/test_core.py,25,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"24         # 修复回归：fnmatch 语义下 src/**/*.c 匹配不到 src/wrk.c（曾导致 wrk 覆盖率 0/0）
+25         assert match_one(""src/wrk.c"", ""src/**/*.c"")
+26"
+L0069,49951e4,tests/test_core.py,28,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"27     def test_double_star_matches_nested(self):
+28         assert match_one(""src/a/b/c.c"", ""src/**/*.c"")
+29         assert glob_matches(""src/a/b/c.c"", [""src/**/*.c""])"
+L0070,49951e4,tests/test_core.py,29,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"28         assert match_one(""src/a/b/c.c"", ""src/**/*.c"")
+29         assert glob_matches(""src/a/b/c.c"", [""src/**/*.c""])
+30"
+L0071,49951e4,tests/test_core.py,32,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"31     def test_single_star_not_cross_slash(self):
+32         assert not match_one(""a/b.c"", ""*.c"")
+33         assert match_one(""a/b.c"", ""**/*.c"")"
+L0072,49951e4,tests/test_core.py,33,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"32         assert not match_one(""a/b.c"", ""*.c"")
+33         assert match_one(""a/b.c"", ""**/*.c"")
+34"
+L0073,49951e4,tests/test_core.py,36,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"35     def test_empty_patterns_no_match(self):
+36         assert not glob_matches(""a.c"", [])
+37"
+L0074,49951e4,tests/test_core.py,39,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"38     def test_exclude_semantics(self):
+39         assert glob_matches(""deps/LuaJIT-2.1/x.c"", [""**/*.c"", ""deps/**""])
+40"
+L0075,49951e4,tests/test_core.py,69,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"68         import shutil
+69         import subprocess as sp
+70"
+L0076,49951e4,tests/test_core.py,88,B603,已加固，规则仍提示,已添加60秒编译超时；gcc来自工具探测，合成C源码、标记和输出固定，check=True检查编译结果。,"87         exe_a = src_root / ""lib"" / "".libs"" / ""foo_a""
+88         sp.run([gcc, ""--coverage"", ""-O0"", ""-g"", ""-c"", ""../foo.c"", ""-o"", ""foo.o""],
+89                check=True, capture_output=True, cwd=exe_a.parent)
+90         sp.run([gcc, ""--coverage"", ""foo.o"", ""-o"", ""foo_a""],"
+L0077,49951e4,tests/test_core.py,90,B603,已加固，规则仍提示,已添加60秒链接超时；合成对象文件及输出固定，check=True检查链接结果。,"89                check=True, capture_output=True, cwd=exe_a.parent)
+90         sp.run([gcc, ""--coverage"", ""foo.o"", ""-o"", ""foo_a""],
+91                check=True, capture_output=True, cwd=exe_a.parent)
+92         sp.run([""./foo_a"", ""run""], cwd=exe_a.parent, capture_output=True)"
+L0078,49951e4,tests/test_core.py,92,B603,已加固，规则仍提示,已固定合成程序绝对路径，30秒超时，并断言约定的退出码3，覆盖率回归仍保留。,"91                check=True, capture_output=True, cwd=exe_a.parent)
+92         sp.run([""./foo_a"", ""run""], cwd=exe_a.parent, capture_output=True)
+93         assert (exe_a.parent / ""foo.gcno"").exists()"
+L0079,49951e4,tests/test_core.py,93,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"92         sp.run([""./foo_a"", ""run""], cwd=exe_a.parent, capture_output=True)
+93         assert (exe_a.parent / ""foo.gcno"").exists()
+94         assert (exe_a.parent / ""foo.gcda"").exists()"
+L0080,49951e4,tests/test_core.py,94,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"93         assert (exe_a.parent / ""foo.gcno"").exists()
+94         assert (exe_a.parent / ""foo.gcda"").exists()
+95"
+L0081,49951e4,tests/test_core.py,98,B603,已加固，规则仍提示,已添加60秒编译超时；合成第二变体源码和参数固定，check=True检查结果。,"97         exe_b = src_root / ""lib"" / ""foo_b""
+98         sp.run([gcc, ""--coverage"", ""-O0"", ""-g"", ""-c"", ""foo.c"", ""-o"", ""foo.o""],
+99                check=True, capture_output=True, cwd=exe_b.parent)
+100         sp.run([gcc, ""--coverage"", ""foo.o"", ""-o"", ""foo_b""],"
+L0082,49951e4,tests/test_core.py,100,B603,已加固，规则仍提示,已添加60秒链接超时；合成第二变体对象文件和参数固定，check=True检查结果。,"99                check=True, capture_output=True, cwd=exe_b.parent)
+100         sp.run([gcc, ""--coverage"", ""foo.o"", ""-o"", ""foo_b""],
+101                check=True, capture_output=True, cwd=exe_b.parent)
+102         assert (src_root / ""lib"" / ""foo.gcno"").exists()"
+L0083,49951e4,tests/test_core.py,102,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"101                check=True, capture_output=True, cwd=exe_b.parent)
+102         assert (src_root / ""lib"" / ""foo.gcno"").exists()
+103         assert not (src_root / ""lib"" / ""foo.gcda"").exists()"
+L0084,49951e4,tests/test_core.py,103,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"102         assert (src_root / ""lib"" / ""foo.gcno"").exists()
+103         assert not (src_root / ""lib"" / ""foo.gcda"").exists()
+104"
+L0085,49951e4,tests/test_core.py,107,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"106         add_fn = next((f for f in report.functions if f.name == ""add""), None)
+107         assert add_fn is not None, f""未找到 add 函数；收集到的文件: {list(report.files)}""
+108         assert add_fn.hit, ("
+L0086,49951e4,tests/test_core.py,108,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"107         assert add_fn is not None, f""未找到 add 函数；收集到的文件: {list(report.files)}""
+108         assert add_fn.hit, (
+109             f""add() 真实被执行过（变体A产生了.gcda），但 collect() 报告未命中——""
+110             f""说明真实数据被同名的未执行变体覆盖了（真实事故复现）"")
+111         assert add_fn.execution_count > 0"
+L0087,49951e4,tests/test_core.py,111,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"110             f""说明真实数据被同名的未执行变体覆盖了（真实事故复现）"")
+111         assert add_fn.execution_count > 0
+112"
+L0088,49951e4,tests/test_core.py,130,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"129         import shutil
+130         import subprocess as sp
+131"
+L0089,49951e4,tests/test_core.py,153,B603,已加固，规则仍提示,已添加60秒编译超时；12个合成覆盖率变体，参数固定并检查结果。,"152             d.mkdir()
+153             sp.run([gcc, ""--coverage"", ""-O0"", ""-g"", ""-c"", ""../foo.c"", ""-o"", ""foo.o""],
+154                    check=True, capture_output=True, cwd=d)
+155             sp.run([gcc, ""--coverage"", ""foo.o"", ""-o"", ""foo_bin""],"
+L0090,49951e4,tests/test_core.py,155,B603,已加固，规则仍提示,已添加60秒链接超时；合成覆盖率变体，参数固定并检查结果。,"154                    check=True, capture_output=True, cwd=d)
+155             sp.run([gcc, ""--coverage"", ""foo.o"", ""-o"", ""foo_bin""],
+156                    check=True, capture_output=True, cwd=d)
+157             assert (d / ""foo.gcno"").exists()"
+L0091,49951e4,tests/test_core.py,157,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"156                    check=True, capture_output=True, cwd=d)
+157             assert (d / ""foo.gcno"").exists()
+158             if i == n - 1:"
+L0092,49951e4,tests/test_core.py,159,B603,已加固，规则仍提示,已固定变体程序绝对路径，30秒超时并断言约定退出码3，保留排序缺陷回归。,"158             if i == n - 1:
+159                 sp.run([""./foo_bin"", ""run""], cwd=d, capture_output=True)
+160                 assert (d / ""foo.gcda"").exists()"
+L0093,49951e4,tests/test_core.py,160,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"159                 sp.run([""./foo_bin"", ""run""], cwd=d, capture_output=True)
+160                 assert (d / ""foo.gcda"").exists()
+161             else:"
+L0094,49951e4,tests/test_core.py,162,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"161             else:
+162                 assert not (d / ""foo.gcda"").exists()
+163"
+L0095,49951e4,tests/test_core.py,166,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"165         add_fn = next((f for f in report.functions if f.name == ""add""), None)
+166         assert add_fn is not None, f""未找到 add 函数；收集到的文件: {list(report.files)}""
+167         assert add_fn.hit and add_fn.execution_count > 0, ("
+L0096,49951e4,tests/test_core.py,167,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"166         assert add_fn is not None, f""未找到 add 函数；收集到的文件: {list(report.files)}""
+167         assert add_fn.hit and add_fn.execution_count > 0, (
+168             ""12 份重复编译中唯一有 .gcda 的真实数据被字符串排序陷阱吞掉了""
+169             ""（真实事故复现：ModSecurity iter6 全部 25 个目标函数命中此路径）"")
+170"
+L0097,49951e4,tests/test_core.py,174,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"173         r = _mk_report(hit_add=False)
+174         assert r.func_total == 2 and r.func_hit == 1
+175         assert r.func_pct == 50.0"
+L0098,49951e4,tests/test_core.py,175,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"174         assert r.func_total == 2 and r.func_hit == 1
+175         assert r.func_pct == 50.0
+176         assert r.branch_total == 2 and r.branch_hit == 1"
+L0099,49951e4,tests/test_core.py,176,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"175         assert r.func_pct == 50.0
+176         assert r.branch_total == 2 and r.branch_hit == 1
+177         assert r.cond_pct == 50.0"
+L0100,49951e4,tests/test_core.py,177,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"176         assert r.branch_total == 2 and r.branch_hit == 1
+177         assert r.cond_pct == 50.0
+178         assert [f.name for f in r.uncovered_functions()] == [""add""]"
+L0101,49951e4,tests/test_core.py,178,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"177         assert r.cond_pct == 50.0
+178         assert [f.name for f in r.uncovered_functions()] == [""add""]
+179"
+L0102,49951e4,tests/test_core.py,186,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"185         r2 = CoverageReport.load(tmp)
+186         assert r2.func_pct == 100.0
+187         assert r2.cond_pct == 100.0 and r2.branch_total == 2"
+L0103,49951e4,tests/test_core.py,187,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"186         assert r2.func_pct == 100.0
+187         assert r2.cond_pct == 100.0 and r2.branch_total == 2
+188         # line_counts 也必须 round-trip（HTML 逐行着色依赖它）"
+L0104,49951e4,tests/test_core.py,189,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"188         # line_counts 也必须 round-trip（HTML 逐行着色依赖它）
+189         assert r2.files[""src/a.c""].line_counts == r.files[""src/a.c""].line_counts
+190         tmp.unlink()"
+L0105,49951e4,tests/test_core.py,196,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"195         d = after.delta(before)
+196         assert d[""func_pp""] == 50.0 and d[""cond_pp""] == 50.0
+197         assert len(d[""newly_hit""]) == 1 and d[""newly_hit""][0][""name""] == ""add"""
+L0106,49951e4,tests/test_core.py,197,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"196         assert d[""func_pp""] == 50.0 and d[""cond_pp""] == 50.0
+197         assert len(d[""newly_hit""]) == 1 and d[""newly_hit""][0][""name""] == ""add""
+198"
+L0107,49951e4,tests/test_core.py,211,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"210 
+211         assert list(scoped.files[""src/a.c""].functions.keys()) == [""add""]
+212         assert scoped.func_total == 1 and scoped.func_hit == 0"
+L0108,49951e4,tests/test_core.py,212,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"211         assert list(scoped.files[""src/a.c""].functions.keys()) == [""add""]
+212         assert scoped.func_total == 1 and scoped.func_hit == 0
+213         # main 的分支（第10行，owner=main）应被剔除，add 没有分支 → 0/0"
+L0109,49951e4,tests/test_core.py,214,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"213         # main 的分支（第10行，owner=main）应被剔除，add 没有分支 → 0/0
+214         assert scoped.branch_total == 0
+215         # main 的行 1/3/10 剔除，只留 add 区间 [7,9] 内的行（8）"
+L0110,49951e4,tests/test_core.py,216,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"215         # main 的行 1/3/10 剔除，只留 add 区间 [7,9] 内的行（8）
+216         assert set(scoped.files[""src/a.c""].line_counts.keys()) == {8}
+217"
+L0111,49951e4,tests/test_core.py,223,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"222         scoped = scope_report(full, [(""src/other.c"", ""whatever"")])
+223         assert scoped.files == {}
+224         assert scoped.func_total == 0"
+L0112,49951e4,tests/test_core.py,224,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"223         assert scoped.files == {}
+224         assert scoped.func_total == 0
+225"
+L0113,49951e4,tests/test_core.py,231,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"230         miss = missing_targets(full, [(""src/a.c"", ""add""), (""src/a.c"", ""not_exist_fn"")])
+231         assert miss == [(""src/a.c"", ""not_exist_fn"")]
+232"
+L0114,49951e4,tests/test_core.py,241,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"240         d = incremental_delta(before, after, [(""src/a.c"", ""add"")])
+241         assert d[""scope_func_pct""] == 100.0
+242         assert d[""func_pp""] == 100.0"
+L0115,49951e4,tests/test_core.py,242,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"241         assert d[""scope_func_pct""] == 100.0
+242         assert d[""func_pp""] == 100.0
+243         assert d[""scope_func_total""] == 1 and d[""scope_func_hit""] == 1"
+L0116,49951e4,tests/test_core.py,243,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"242         assert d[""func_pp""] == 100.0
+243         assert d[""scope_func_total""] == 1 and d[""scope_func_hit""] == 1
+244"
+L0117,49951e4,tests/test_core.py,251,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"250                                           func_target=100.0, cond_target=0.0)
+251         assert met is True and scoped.func_pct == 100.0
+252"
+L0118,49951e4,tests/test_core.py,256,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"255                                       func_target=100.0, cond_target=0.0)
+256         assert met2 is False
+257"
+L0119,49951e4,tests/test_core.py,285,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"284         cfg.test_timeout = 600
+285         assert cfg.validate() == []
+286         assert cfg.binary_path == tmp_path / ""app"""
+L0120,49951e4,tests/test_core.py,286,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"285         assert cfg.validate() == []
+286         assert cfg.binary_path == tmp_path / ""app""
+287"
+L0121,49951e4,tests/test_core.py,311,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"310             cfg = load_config()
+311             assert cfg.language == ""cpp""
+312             assert cfg.func_target == 90.0"
+L0122,49951e4,tests/test_core.py,312,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"311             assert cfg.language == ""cpp""
+312             assert cfg.func_target == 90.0
+313             assert cfg.test_timeout == 300"
+L0123,49951e4,tests/test_core.py,313,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"312             assert cfg.func_target == 90.0
+313             assert cfg.test_timeout == 300
+314             assert cfg.effective_gen_model == cfg.model"
+L0124,49951e4,tests/test_core.py,314,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"313             assert cfg.test_timeout == 300
+314             assert cfg.effective_gen_model == cfg.model
+315         finally:"
+L0125,49951e4,tests/test_core.py,330,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"329         errors = cfg.validate()
+330         assert any(""source.path"" in e for e in errors)
+331         assert any(""build_cmd"" in e for e in errors)"
+L0126,49951e4,tests/test_core.py,331,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"330         assert any(""source.path"" in e for e in errors)
+331         assert any(""build_cmd"" in e for e in errors)
+332         assert any(""binary"" in e for e in errors)"
+L0127,49951e4,tests/test_core.py,332,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"331         assert any(""build_cmd"" in e for e in errors)
+332         assert any(""binary"" in e for e in errors)
+333         assert any(""timeout"" in e for e in errors)"
+L0128,49951e4,tests/test_core.py,333,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"332         assert any(""binary"" in e for e in errors)
+333         assert any(""timeout"" in e for e in errors)
+334"
+L0129,49951e4,tests/test_core.py,346,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"345         p.write_text(xml, encoding=""utf-8"")
+346         assert _parse_junit(p) == (3, 1, 0, 1)
+347"
+L0130,49951e4,tests/test_core.py,351,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"350         p.write_text(""not xml"", encoding=""utf-8"")
+351         assert _parse_junit(p) == (0, 0, 0, 0)
+352"
+L0131,49951e4,tests/test_core.py,375,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"374 
+375         assert index.exists() and (out / ""style.css"").exists()
+376         assert (out / ""nav.html"").exists()"
+L0132,49951e4,tests/test_core.py,376,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"375         assert index.exists() and (out / ""style.css"").exists()
+376         assert (out / ""nav.html"").exists()
+377         assert (out / ""d_coverage.html"").exists()"
+L0133,49951e4,tests/test_core.py,377,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"376         assert (out / ""nav.html"").exists()
+377         assert (out / ""d_coverage.html"").exists()
+378         assert (out / ""d_src.html"").exists()"
+L0134,49951e4,tests/test_core.py,378,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"377         assert (out / ""d_coverage.html"").exists()
+378         assert (out / ""d_src.html"").exists()
+379         assert (out / ""f_src_a.c.html"").exists()"
+L0135,49951e4,tests/test_core.py,379,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"378         assert (out / ""d_src.html"").exists()
+379         assert (out / ""f_src_a.c.html"").exists()
+380         assert (out / ""s_src_a.c.html"").exists()"
+L0136,49951e4,tests/test_core.py,380,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"379         assert (out / ""f_src_a.c.html"").exists()
+380         assert (out / ""s_src_a.c.html"").exists()
+381"
+L0137,49951e4,tests/test_core.py,383,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"382         frame = index.read_text(encoding=""utf-8"")
+383         assert ""nav.html"" in frame and ""splitter"" in frame and 'name=""right""' in frame
+384"
+L0138,49951e4,tests/test_core.py,395,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"394                     ""Uncovered<br>conditions/decisions""):
+395             assert col in page, f""缺少列: {col}""
+396         assert ""50%"" in page"
+L0139,49951e4,tests/test_core.py,396,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"395             assert col in page, f""缺少列: {col}""
+396         assert ""50%"" in page
+397"
+L0140,49951e4,tests/test_core.py,406,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"405 
+406         assert ""s_src_a.c.html#fn_1"" in page and ""main"" in page
+407         assert ""s_src_a.c.html#fn_7"" in page and ""add"" in page"
+L0141,49951e4,tests/test_core.py,407,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"406         assert ""s_src_a.c.html#fn_1"" in page and ""main"" in page
+407         assert ""s_src_a.c.html#fn_7"" in page and ""add"" in page
+408         assert ""&#10004;"" in page and ""&#10008;"" in page"
+L0142,49951e4,tests/test_core.py,408,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"407         assert ""s_src_a.c.html#fn_7"" in page and ""add"" in page
+408         assert ""&#10004;"" in page and ""&#10008;"" in page
+409         assert ""exec 1"" in page"
+L0143,49951e4,tests/test_core.py,409,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"408         assert ""&#10004;"" in page and ""&#10008;"" in page
+409         assert ""exec 1"" in page
+410"
+L0144,49951e4,tests/test_core.py,419,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"418 
+419         assert 'id=""fn_1""' in page and 'id=""fn_7""' in page
+420         assert 'class=""fnhit""' in page and 'class=""fnmiss""' in page"
+L0145,49951e4,tests/test_core.py,420,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"419         assert 'id=""fn_1""' in page and 'id=""fn_7""' in page
+420         assert 'class=""fnhit""' in page and 'class=""fnmiss""' in page
+421         assert 'class=""tf""' in page and 'class=""tfmiss""' in page"
+L0146,49951e4,tests/test_core.py,421,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"420         assert 'class=""fnhit""' in page and 'class=""fnmiss""' in page
+421         assert 'class=""tf""' in page and 'class=""tfmiss""' in page
+422         assert ""row hit"" in page and ""row miss"" in page"
+L0147,49951e4,tests/test_core.py,422,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"421         assert 'class=""tf""' in page and 'class=""tfmiss""' in page
+422         assert ""row hit"" in page and ""row miss"" in page
+423"
+L0148,49951e4,tests/test_core.py,434,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"433         page = (out / ""s_src_a.c.html"").read_text(encoding=""utf-8"")
+434         assert ""&lt;script&gt;"" in page
+435         assert ""<script>alert(1)</script>"" not in page"
+L0149,49951e4,tests/test_core.py,435,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"434         assert ""&lt;script&gt;"" in page
+435         assert ""<script>alert(1)</script>"" not in page
+436"
+L0150,49951e4,tests/test_core.py,442,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"441         index = generate(_mk_report(hit_add=True), out, source_root=tmp_path)
+442         assert index.exists()
+443         page = (out / ""s_src_a.c.html"").read_text(encoding=""utf-8"")"
+L0151,49951e4,tests/test_core.py,444,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"443         page = (out / ""s_src_a.c.html"").read_text(encoding=""utf-8"")
+444         assert ""源文件不可读"" in page
+445"
+L0152,49951e4,tests/test_core.py,536,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"535                        ""## 4. 未覆盖函数与原因"", ""## 5. 疑似产品缺陷"", ""## 6. 产物索引""):
+536             assert section in md, f""缺少章节: {section}""
+537"
+L0153,49951e4,tests/test_core.py,539,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"538         # 增量：Δ 与新命中函数数
+539         assert ""+50.00pp"" in md
+540         assert ""| 1 | 有新用例 | FAIL |"" in md"
+L0154,49951e4,tests/test_core.py,540,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"539         assert ""+50.00pp"" in md
+540         assert ""| 1 | 有新用例 | FAIL |"" in md
+541         # 执行结果：统计 + 失败归因（来自 junit + quality_report）"
+L0155,49951e4,tests/test_core.py,542,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"541         # 执行结果：统计 + 失败归因（来自 junit + quality_report）
+542         assert ""test_beta"" in md and ""AssertionError: boom"" in md
+543         assert ""case_bug"" in md and ""改断言"" in md"
+L0156,49951e4,tests/test_core.py,543,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"542         assert ""test_beta"" in md and ""AssertionError: boom"" in md
+543         assert ""case_bug"" in md and ""改断言"" in md
+544"
+L0157,49951e4,tests/test_core.py,546,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"545         # 用例清单：磁盘实测函数 + 溯源轮次
+546         assert ""test_demo.py"" in md and ""test_alpha"" in md
+547         assert ""iter 1 新建"" in md"
+L0158,49951e4,tests/test_core.py,547,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"546         assert ""test_demo.py"" in md and ""test_alpha"" in md
+547         assert ""iter 1 新建"" in md
+548"
+L0159,49951e4,tests/test_core.py,550,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"549         # 未覆盖原因：根因编码 + 证据 + 建议
+550         assert ""N4"" in md and ""需要构造 x>0 输入"" in md and ""传 -t1"" in md
+551"
+L0160,49951e4,tests/test_core.py,553,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"552         # 疑似缺陷 + HTML 地址
+553         assert ""疑似缺陷 X"" in md
+554         assert str(html) in md"
+L0161,49951e4,tests/test_core.py,554,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"553         assert ""疑似缺陷 X"" in md
+554         assert str(html) in md
+555         assert ""http.server"" in md"
+L0162,49951e4,tests/test_core.py,555,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"554         assert str(html) in md
+555         assert ""http.server"" in md
+556"
+L0163,49951e4,tests/test_core.py,568,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"567         md = out.read_text(encoding=""utf-8"")
+568         assert ""## 1. 每轮覆盖率增量"" in md
+569         assert ""## 4. 未覆盖函数与原因"" in md"
+L0164,49951e4,tests/test_core.py,569,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"568         assert ""## 1. 每轮覆盖率增量"" in md
+569         assert ""## 4. 未覆盖函数与原因"" in md
+570         # 没有根因数据时给出明确占位，而不是编造"
+L0165,49951e4,tests/test_core.py,571,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"570         # 没有根因数据时给出明确占位，而不是编造
+571         assert ""本轮未产出根因分析"" in md
+572"
+L0166,49951e4,tests/test_core.py,586,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"585         # ① 每轮增量：表头 + Δpp + 新命中函数列
+586         assert ""每轮覆盖率增量"" in md
+587         assert ""Δ函数"" in md and ""Δ分支"" in md and ""本轮新命中函数"" in md"
+L0167,49951e4,tests/test_core.py,587,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"586         assert ""每轮覆盖率增量"" in md
+587         assert ""Δ函数"" in md and ""Δ分支"" in md and ""本轮新命中函数"" in md
+588         assert ""pp"" in md"
+L0168,49951e4,tests/test_core.py,588,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"587         assert ""Δ函数"" in md and ""Δ分支"" in md and ""本轮新命中函数"" in md
+588         assert ""pp"" in md
+589         # ② 执行结果：统计表头"
+L0169,49951e4,tests/test_core.py,590,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"589         # ② 执行结果：统计表头
+590         assert ""用例执行结果"" in md and ""verdict"" in md and ""耗时(s)"" in md
+591         # ③ 用例清单"
+L0170,49951e4,tests/test_core.py,592,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"591         # ③ 用例清单
+592         assert ""用例清单"" in md and ""test_demo.py"" in md
+593         # ④ 未覆盖原因：根因表头"
+L0171,49951e4,tests/test_core.py,594,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"593         # ④ 未覆盖原因：根因表头
+594         assert ""未覆盖函数与原因"" in md and ""原因/证据"" in md
+595         # ⑤ HTML 地址 + 打开方式"
+L0172,49951e4,tests/test_core.py,596,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"595         # ⑤ HTML 地址 + 打开方式
+596         assert str(html) in md and ""http.server"" in md
+597"
+L0173,49951e4,tests/test_core.py,601,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"600         nums = [int(n) for n in re.findall(r""^## (\d+)\. "", md, re.MULTILINE)]
+601         assert nums == list(range(1, len(nums) + 1)), f""章节编号不连续: {nums}""
+602"
+L0174,49951e4,tests/test_core.py,619,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"618 
+619         assert ""每轮覆盖率增量"" in md
+620         assert ""用例执行结果"" in md and ""未执行"" in md"
+L0175,49951e4,tests/test_core.py,620,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"619         assert ""每轮覆盖率增量"" in md
+620         assert ""用例执行结果"" in md and ""未执行"" in md
+621         assert ""用例清单"" in md"
+L0176,49951e4,tests/test_core.py,621,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"620         assert ""用例执行结果"" in md and ""未执行"" in md
+621         assert ""用例清单"" in md
+622         assert ""未覆盖函数与原因"" in md and ""未采集到覆盖率数据"" in md"
+L0177,49951e4,tests/test_core.py,622,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"621         assert ""用例清单"" in md
+622         assert ""未覆盖函数与原因"" in md and ""未采集到覆盖率数据"" in md
+623         # HTML 缺失时也要明确说明，而不是静默消失"
+L0178,49951e4,tests/test_core.py,624,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"623         # HTML 缺失时也要明确说明，而不是静默消失
+624         assert ""HTML 覆盖率报告"" in md and ""本次未生成"" in md
+625"
+L0179,49951e4,tests/test_core.py,628,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"627         nums = [int(n) for n in re.findall(r""^## (\d+)\. "", md, re.MULTILINE)]
+628         assert nums == list(range(1, len(nums) + 1)), f""章节编号不连续: {nums}""
+629"
+L0180,49951e4,tests/test_core.py,633,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"632 
+633         assert _cell(""a|b"") == ""a\\|b""
+634         assert _cell(""x\n  y\tz"") == ""x y z"""
+L0181,49951e4,tests/test_core.py,634,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"633         assert _cell(""a|b"") == ""a\\|b""
+634         assert _cell(""x\n  y\tz"") == ""x y z""
+635         assert _cell(""x"" * 300).endswith(""…"")"
+L0182,49951e4,tests/test_core.py,635,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"634         assert _cell(""x\n  y\tz"") == ""x y z""
+635         assert _cell(""x"" * 300).endswith(""…"")
+636"
+L0183,49951e4,tests/test_core.py,654,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"653             encoding=""utf-8"")
+654         assert check_file(f) == []
+655"
+L0184,49951e4,tests/test_core.py,663,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"662         problems = check_file(f)
+663         assert len(problems) == 1
+664         p = problems[0]"
+L0185,49951e4,tests/test_core.py,665,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"664         p = problems[0]
+665         assert p[""ec""] == EC_MISSING_DOC and p[""severity""] == ""error""
+666         assert p[""function""] == ""test_alpha"""
+L0186,49951e4,tests/test_core.py,666,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"665         assert p[""ec""] == EC_MISSING_DOC and p[""severity""] == ""error""
+666         assert p[""function""] == ""test_alpha""
+667         assert ""描述"" in p[""detail""] and ""测试点"" in p[""detail""]"
+L0187,49951e4,tests/test_core.py,667,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"666         assert p[""function""] == ""test_alpha""
+667         assert ""描述"" in p[""detail""] and ""测试点"" in p[""detail""]
+668         assert ""完全没有 docstring"" in p[""detail""]"
+L0188,49951e4,tests/test_core.py,668,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"667         assert ""描述"" in p[""detail""] and ""测试点"" in p[""detail""]
+668         assert ""完全没有 docstring"" in p[""detail""]
+669"
+L0189,49951e4,tests/test_core.py,681,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"680         problems = check_file(f)
+681         assert len(problems) == 1
+682         assert ""描述"" in problems[0][""detail""] and ""测试点"" in problems[0][""detail""]"
+L0190,49951e4,tests/test_core.py,682,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"681         assert len(problems) == 1
+682         assert ""描述"" in problems[0][""detail""] and ""测试点"" in problems[0][""detail""]
+683"
+L0191,49951e4,tests/test_core.py,693,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"692         problems2 = check_file(f2)
+693         assert len(problems2) == 1
+694         assert ""测试点"" in problems2[0][""detail""]"
+L0192,49951e4,tests/test_core.py,694,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"693         assert len(problems2) == 1
+694         assert ""测试点"" in problems2[0][""detail""]
+695         assert ""描述"" not in problems2[0][""detail""]  # 描述字段已有，不应被误判缺失"
+L0193,49951e4,tests/test_core.py,695,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"694         assert ""测试点"" in problems2[0][""detail""]
+695         assert ""描述"" not in problems2[0][""detail""]  # 描述字段已有，不应被误判缺失
+696"
+L0194,49951e4,tests/test_core.py,710,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"709             encoding=""utf-8"")
+710         assert check_file(f) == []
+711"
+L0195,49951e4,tests/test_core.py,721,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"720             encoding=""utf-8"")
+721         assert check_file(f2) == []
+722"
+L0196,49951e4,tests/test_core.py,738,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"737             encoding=""utf-8"")
+738         assert check_file(f) == []
+739"
+L0197,49951e4,tests/test_core.py,747,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"746         problems = check_file(f)
+747         assert len(problems) == 1
+748         assert problems[0][""ec""] == EC_MISSING_DOC and problems[0][""severity""] == ""error"""
+L0198,49951e4,tests/test_core.py,748,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"747         assert len(problems) == 1
+748         assert problems[0][""ec""] == EC_MISSING_DOC and problems[0][""severity""] == ""error""
+749"
+L0199,49951e4,tests/test_core.py,762,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"761         all_problems = check_test_docstrings(tmp_path)
+762         assert len(all_problems) == 1 and all_problems[0][""file""] == ""test_b.py""
+763"
+L0200,49951e4,tests/test_core.py,765,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"764         only_good = check_test_docstrings(tmp_path, [""test_a.py""])
+765         assert only_good == []
+766"
+L0201,49951e4,tests/test_core.py,773,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"772                                                encoding=""utf-8"")
+773         assert check_test_docstrings(tmp_path) == []
+774"
+L0202,49951e4,tests/test_dashboard.py,59,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"58     def test_empty(self, tmp_path):
+59         assert store.scan_runs(tmp_path / ""nope"") == []
+60"
+L0203,49951e4,tests/test_dashboard.py,70,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"69         out = {r[""run_id""]: r for r in store.scan_runs(runs)}
+70         assert set(out) == {""RUN_20261006_100000"", ""MR_20261006_110000"",
+71                             ""RUN_20261006_090000""}
+72         assert out[""RUN_20261006_100000""][""type""] == store.RUN_TYPE_LOOP"
+L0204,49951e4,tests/test_dashboard.py,72,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"71                             ""RUN_20261006_090000""}
+72         assert out[""RUN_20261006_100000""][""type""] == store.RUN_TYPE_LOOP
+73         assert out[""MR_20261006_110000""][""type""] == store.RUN_TYPE_MR"
+L0205,49951e4,tests/test_dashboard.py,73,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"72         assert out[""RUN_20261006_100000""][""type""] == store.RUN_TYPE_LOOP
+73         assert out[""MR_20261006_110000""][""type""] == store.RUN_TYPE_MR
+74         assert out[""RUN_20261006_090000""][""type""] == store.RUN_TYPE_ANALYZE"
+L0206,49951e4,tests/test_dashboard.py,74,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"73         assert out[""MR_20261006_110000""][""type""] == store.RUN_TYPE_MR
+74         assert out[""RUN_20261006_090000""][""type""] == store.RUN_TYPE_ANALYZE
+75         assert out[""RUN_20261006_090000""][""status""] == ""analyze-only"""
+L0207,49951e4,tests/test_dashboard.py,75,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"74         assert out[""RUN_20261006_090000""][""type""] == store.RUN_TYPE_ANALYZE
+75         assert out[""RUN_20261006_090000""][""status""] == ""analyze-only""
+76"
+L0208,49951e4,tests/test_dashboard.py,81,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"80         (r,) = store.scan_runs(runs)
+81         assert r[""status""] == ""done""
+82         assert r[""exit_reason""] == ""threshold_met"""
+L0209,49951e4,tests/test_dashboard.py,82,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"81         assert r[""status""] == ""done""
+82         assert r[""exit_reason""] == ""threshold_met""
+83         assert r[""current_iter""] == 2 and r[""max_iter""] == 6"
+L0210,49951e4,tests/test_dashboard.py,83,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"82         assert r[""exit_reason""] == ""threshold_met""
+83         assert r[""current_iter""] == 2 and r[""max_iter""] == 6
+84         assert r[""duration_sec""] == 300.0"
+L0211,49951e4,tests/test_dashboard.py,84,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"83         assert r[""current_iter""] == 2 and r[""max_iter""] == 6
+84         assert r[""duration_sec""] == 300.0
+85         assert r[""usage""] == {""cost_usd"": 1.5, ""total_tokens"": 12345}"
+L0212,49951e4,tests/test_dashboard.py,85,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"84         assert r[""duration_sec""] == 300.0
+85         assert r[""usage""] == {""cost_usd"": 1.5, ""total_tokens"": 12345}
+86         assert r[""final_metrics""][""func_pct""] == 100.0"
+L0213,49951e4,tests/test_dashboard.py,86,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"85         assert r[""usage""] == {""cost_usd"": 1.5, ""total_tokens"": 12345}
+86         assert r[""final_metrics""][""func_pct""] == 100.0
+87"
+L0214,49951e4,tests/test_dashboard.py,92,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"91         (r,) = store.scan_runs(runs)
+92         assert r[""status""] == ""done""
+93         assert r[""base_ref""] == ""main"" and r[""head_ref""] == ""HEAD"""
+L0215,49951e4,tests/test_dashboard.py,93,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"92         assert r[""status""] == ""done""
+93         assert r[""base_ref""] == ""main"" and r[""head_ref""] == ""HEAD""
+94         assert r[""batch_count""] == 2"
+L0216,49951e4,tests/test_dashboard.py,94,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"93         assert r[""base_ref""] == ""main"" and r[""head_ref""] == ""HEAD""
+94         assert r[""batch_count""] == 2
+95         assert r[""batch_run_ids""] == [""RUN_1"", ""RUN_2""]"
+L0217,49951e4,tests/test_dashboard.py,95,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"94         assert r[""batch_count""] == 2
+95         assert r[""batch_run_ids""] == [""RUN_1"", ""RUN_2""]
+96"
+L0218,49951e4,tests/test_dashboard.py,102,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"101         (r,) = store.scan_runs(runs)
+102         assert r[""duration_sec""] is not None and r[""duration_sec""] >= 0
+103"
+L0219,49951e4,tests/test_dashboard.py,106,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"105         out = {x[""run_id""]: x for x in store.scan_runs(runs)}
+106         assert out[""RUN_dead""][""duration_sec""] is None
+107"
+L0220,49951e4,tests/test_dashboard.py,115,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"114         out = store.scan_runs(runs)
+115         assert [r[""run_id""] for r in out] == [""RUN_ok""]
+116"
+L0221,49951e4,tests/test_dashboard.py,123,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"122         d = store.get_run(runs, ""RUN_1"")
+123         assert d[""type""] == store.RUN_TYPE_LOOP
+124         assert d[""state""][""run_id""] == ""RUN_1"""
+L0222,49951e4,tests/test_dashboard.py,124,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"123         assert d[""type""] == store.RUN_TYPE_LOOP
+124         assert d[""state""][""run_id""] == ""RUN_1""
+125"
+L0223,49951e4,tests/test_dashboard.py,130,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"129         d = store.get_run(runs, ""MR_1"")
+130         assert d[""type""] == store.RUN_TYPE_MR
+131         assert d[""summary""][""master_run_id""] == ""MR_1"""
+L0224,49951e4,tests/test_dashboard.py,131,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"130         assert d[""type""] == store.RUN_TYPE_MR
+131         assert d[""summary""][""master_run_id""] == ""MR_1""
+132"
+L0225,49951e4,tests/test_dashboard.py,134,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"133     def test_missing_run(self, tmp_path):
+134         assert store.get_run(tmp_path, ""RUN_nope"") is None"
+L0226,49951e4,tests/test_junit_security.py,16,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"15     p.write_text(xml)
+16     assert executor._parse_junit(p) == (0, 0, 0, 0)
+17     assert finalreport._junit_cases(p)[0][""tests""] == 0"
+L0227,49951e4,tests/test_junit_security.py,17,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"16     assert executor._parse_junit(p) == (0, 0, 0, 0)
+17     assert finalreport._junit_cases(p)[0][""tests""] == 0
+18"
+L0228,49951e4,tests/test_junit_security.py,40,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"39         result = executor.run_tests(cfg, run, python=""python"", collect_coverage=False)
+40         assert result.verdict == ""BLOCKED""
+41         (run / ""junit.xml"").write_text('<testsuite tests=""1""/>')"
+L0229,49951e4,tests/test_kb.py,36,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"35         cfg = _mk_cfg(tmp_path)
+36         assert wiki_ready(cfg) is False
+37"
+L0230,49951e4,tests/test_kb.py,41,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"40         _mk_wiki(tmp_path)
+41         assert wiki_ready(cfg) is True
+42"
+L0231,49951e4,tests/test_kb.py,49,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"48             (d / p).write_text(""# x\n"", encoding=""utf-8"")
+49         assert wiki_ready(cfg) is False
+50"
+L0232,49951e4,tests/test_kb.py,55,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"54         cfg = _mk_cfg(tmp_path)
+55         assert wiki_navigation_hint(cfg) == """"
+56"
+L0233,49951e4,tests/test_kb.py,61,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"60         hint = wiki_navigation_hint(cfg)
+61         assert ""wiki"" in hint
+62         assert ""agent-quickstart.md"" in hint and ""source-map.md"" in hint"
+L0234,49951e4,tests/test_kb.py,62,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"61         assert ""wiki"" in hint
+62         assert ""agent-quickstart.md"" in hint and ""source-map.md"" in hint
+63         assert ""源码为准"" in hint          # 定位器而非真相的警示必须带上"
+L0235,49951e4,tests/test_kb.py,63,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"62         assert ""agent-quickstart.md"" in hint and ""source-map.md"" in hint
+63         assert ""源码为准"" in hint          # 定位器而非真相的警示必须带上
+64"
+L0236,49951e4,tests/test_kb.py,70,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"69         (tmp_path / ""wiki"" / ""index.md"").write_text(""# only index\n"", encoding=""utf-8"")
+70         assert wiki_navigation_hint(cfg) == """"
+71"
+L0237,49951e4,tests/test_kb.py,91,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"90         hooks = self._mk_hooks(cfg)
+91         assert self._run_guard(hooks, str(tmp_path / ""wiki"" / ""index.md"")) == {}
+92         assert self._run_guard(hooks, str(tmp_path / ""wiki"" / ""sub"" / ""x.md"")) == {}"
+L0238,49951e4,tests/test_kb.py,92,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"91         assert self._run_guard(hooks, str(tmp_path / ""wiki"" / ""index.md"")) == {}
+92         assert self._run_guard(hooks, str(tmp_path / ""wiki"" / ""sub"" / ""x.md"")) == {}
+93"
+L0239,49951e4,tests/test_kb.py,97,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"96         hooks = self._mk_hooks(cfg)
+97         assert self._run_guard(hooks, str(tmp_path / ""AGENTS.md"")) == {}
+98"
+L0240,49951e4,tests/test_kb.py,104,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"103         blocked = self._run_guard(hooks, str(tmp_path / ""src"" / ""wrk.c""))
+104         assert blocked.get(""decision"") == ""block""
+105"
+L0241,49951e4,tests/test_kb.py,113,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"112         # wiki 内的 AGENTS.md 属于 wiki/ 前缀 → 允许（仍是 wiki 内容）
+113         assert self._run_guard(hooks, str(deep / ""AGENTS.md"")) == {}
+114         src_fake = tmp_path / ""src"""
+L0242,49951e4,tests/test_kb.py,117,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"116         blocked = self._run_guard(hooks, str(src_fake / ""AGENTS.md""))
+117         assert blocked.get(""decision"") == ""block""
+118"
+L0243,49951e4,tests/test_loadcheck.py,13,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"12         stopped = window.add(i/10, ""error"" if i < bad else ""ok"")
+13     assert stopped is stop
+14     assert window.sufficient is enough"
+L0244,49951e4,tests/test_loadcheck.py,14,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"13     assert stopped is stop
+14     assert window.sufficient is enough
+15"
+L0245,49951e4,tests/test_loadcheck.py,21,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"20         w.add(i/10, ""ok"")
+21     assert not w.add(10, ""timeout"")
+22     assert not w.sufficient"
+L0246,49951e4,tests/test_loadcheck.py,22,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"21     assert not w.add(10, ""timeout"")
+22     assert not w.sufficient
+23     assert not w.add(11, ""timeout"")"
+L0247,49951e4,tests/test_loadcheck.py,23,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"22     assert not w.sufficient
+23     assert not w.add(11, ""timeout"")
+24     assert w.add(12, ""timeout"")"
+L0248,49951e4,tests/test_loadcheck.py,24,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"23     assert not w.add(11, ""timeout"")
+24     assert w.add(12, ""timeout"")
+25"
+L0249,49951e4,tests/test_loadcheck.py,29,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"28     row = stats(1, [(1, ""ok"", 100)]*30, 15)
+29     assert row[""rps""] == 2 and ""p99_us"" not in row
+30     payload = dict(metrics=[row], checks=[result(""smoke"", count=30), result(""staged"", ""disabled"")])"
+L0250,49951e4,tests/test_loadcheck.py,31,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"30     payload = dict(metrics=[row], checks=[result(""smoke"", count=30), result(""staged"", ""disabled"")])
+31     assert validate_metrics(""smoke"", payload) == [row]
+32     for key, value in ((""errors"", 1), (""requests"", 31), (""note"", ""private"")):"
+L0251,49951e4,tests/test_loadcheck.py,54,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"53     report = loadcheck.measure(""smoke"")
+54     assert report[""checks""][0] == result(""smoke"", ""threshold"", 1)"
+L0252,49951e4,tests/test_mrdiff.py,9,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"8 import shutil
+9 import subprocess as sp
+10 import sys"
+L0253,49951e4,tests/test_mrdiff.py,24,B603,已加固，规则仍提示,已添加60秒超时；Git绝对路径，命令只在pytest临时合成仓库中执行，check=True检查结果。,"23 def _git(cwd: Path, *args: str) -> None:
+24     sp.run([installed(""git""), *args], cwd=str(cwd), check=True, capture_output=True)
+25"
+L0254,49951e4,tests/test_mrdiff.py,66,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"65         diffs, diff_text = mrdiff.collect_file_diffs(repo, ""HEAD~1"", ""HEAD"")
+66         assert len(diffs) == 1
+67         fd = diffs[0]"
+L0255,49951e4,tests/test_mrdiff.py,68,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"67         fd = diffs[0]
+68         assert fd.file == ""src/foo.c""
+69         assert 7 in fd.changed_lines   # `return r + b + 1;` 落在第 7 行"
+L0256,49951e4,tests/test_mrdiff.py,69,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"68         assert fd.file == ""src/foo.c""
+69         assert 7 in fd.changed_lines   # `return r + b + 1;` 落在第 7 行
+70         assert diff_text.strip() != """""
+L0257,49951e4,tests/test_mrdiff.py,70,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"69         assert 7 in fd.changed_lines   # `return r + b + 1;` 落在第 7 行
+70         assert diff_text.strip() != """"
+71"
+L0258,49951e4,tests/test_mrdiff.py,79,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"78         diffs, diff_text = mrdiff.collect_file_diffs(repo, ""HEAD"", ""HEAD"")
+79         assert diffs == [] and diff_text == """"
+80"
+L0259,49951e4,tests/test_mrdiff.py,93,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"92         diffs, _ = mrdiff.collect_file_diffs(repo, ""HEAD~1"", ""HEAD"")
+93         assert len(diffs) == 1
+94         assert diffs[0].changed_lines  # 非空，纯删除也要记一行"
+L0260,49951e4,tests/test_mrdiff.py,94,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"93         assert len(diffs) == 1
+94         assert diffs[0].changed_lines  # 非空，纯删除也要记一行
+95"
+L0261,49951e4,tests/test_mrdiff.py,125,B603,复核后保留,保留，CodeGraph绝对路径，在临时合成仓库运行固定init，60秒上限，断言成功。,"124         _git(root, ""commit"", ""-q"", ""-m"", ""init"")
+125         result = sp.run([installed(""codegraph""), ""init""], cwd=str(root), capture_output=True,
+126                         text=True, timeout=60)
+127         assert result.returncode == 0, f""codegraph init 失败: {result.stderr}"""
+L0262,49951e4,tests/test_mrdiff.py,127,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"126                         text=True, timeout=60)
+127         assert result.returncode == 0, f""codegraph init 失败: {result.stderr}""
+128         assert callgraph.is_indexed(root)"
+L0263,49951e4,tests/test_mrdiff.py,128,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"127         assert result.returncode == 0, f""codegraph init 失败: {result.stderr}""
+128         assert callgraph.is_indexed(root)
+129         return root"
+L0264,49951e4,tests/test_mrdiff.py,134,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"133         ranges = callgraph.functions_covering_lines(root, ""src/foo.c"", [7])
+134         assert len(ranges) == 1
+135         assert ranges[0].name == ""add"""
+L0265,49951e4,tests/test_mrdiff.py,135,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"134         assert len(ranges) == 1
+135         assert ranges[0].name == ""add""
+136         assert ranges[0].start_line == 5 and ranges[0].end_line == 8"
+L0266,49951e4,tests/test_mrdiff.py,136,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"135         assert ranges[0].name == ""add""
+136         assert ranges[0].start_line == 5 and ranges[0].end_line == 8
+137"
+L0267,49951e4,tests/test_mrdiff.py,142,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"141         ranges = callgraph.functions_covering_lines(root, ""src/foo.c"", [9999])
+142         assert ranges == []
+143"
+L0268,49951e4,tests/test_mrdiff.py,147,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"146         root.mkdir()
+147         assert not callgraph.is_indexed(root)
+148         with pytest.raises(callgraph.CodeGraphNotAvailable):"
+L0269,49951e4,tests/test_mrdiff.py,154,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"153         result = callgraph.trace_to_entrypoints(root, ""helper"", entrypoints=[""main""])
+154         assert result.resolved and result.found
+155         assert result.paths[0].path[0] == ""main"""
+L0270,49951e4,tests/test_mrdiff.py,155,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"154         assert result.resolved and result.found
+155         assert result.paths[0].path[0] == ""main""
+156         assert result.paths[0].path[-1] == ""helper"""
+L0271,49951e4,tests/test_mrdiff.py,156,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"155         assert result.paths[0].path[0] == ""main""
+156         assert result.paths[0].path[-1] == ""helper""
+157"
+L0272,49951e4,tests/test_mrdiff.py,161,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"160         result = callgraph.trace_to_entrypoints(root, ""main"", entrypoints=[""main""])
+161         assert result.found and result.paths[0].path == [""main""]
+162"
+L0273,49951e4,tests/test_mrdiff.py,166,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"165         result = callgraph.trace_to_entrypoints(root, ""totally_unknown_fn_xyz"", entrypoints=[""main""])
+166         assert result.resolved is False and result.found is False
+167"
+L0274,49951e4,tests/test_mrdiff.py,171,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"170         batches, unreachable = callgraph.split_batches(changed, strategy=""file"")
+171         assert unreachable == []
+172         assert len(batches) == 2"
+L0275,49951e4,tests/test_mrdiff.py,172,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"171         assert unreachable == []
+172         assert len(batches) == 2
+173         assert sorted(len(b) for b in batches) == [1, 2]"
+L0276,49951e4,tests/test_mrdiff.py,173,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"172         assert len(batches) == 2
+173         assert sorted(len(b) for b in batches) == [1, 2]
+174"
+L0277,49951e4,tests/test_mrdiff.py,178,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"177         batches, unreachable = callgraph.split_batches(changed, strategy=""size"", batch_size=3)
+178         assert unreachable == []
+179         assert [len(b) for b in batches] == [3, 3, 1]"
+L0278,49951e4,tests/test_mrdiff.py,179,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"178         assert unreachable == []
+179         assert [len(b) for b in batches] == [3, 3, 1]
+180"
+L0279,49951e4,tests/test_mrdiff.py,186,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"185             changed, strategy=""chain"", source_path=root, entrypoints=[""main""])
+186         assert unreachable == []
+187         # helper 和 add 同在一条从 main 出发的链路上（add 是路径中第二近节点），"
+L0280,49951e4,tests/test_mrdiff.py,189,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"188         # 应聚成一批
+189         assert len(batches) == 1 and len(batches[0]) == 2
+190"
+L0281,49951e4,tests/test_mrdiff.py,215,B603,复核后保留,保留，CodeGraph绝对路径，在另一个临时合成仓库运行固定init，60秒上限，断言成功。,"214         _git(root, ""commit"", ""-q"", ""-m"", ""init"")
+215         r = sp.run([installed(""codegraph""), ""init""], cwd=str(root), capture_output=True, text=True, timeout=60)
+216         assert r.returncode == 0"
+L0282,49951e4,tests/test_mrdiff.py,216,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"215         r = sp.run([installed(""codegraph""), ""init""], cwd=str(root), capture_output=True, text=True, timeout=60)
+216         assert r.returncode == 0
+217"
+L0283,49951e4,tests/test_mrdiff.py,230,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"229         ex = diffextract.extract(root, ""HEAD~1"", ""HEAD"")
+230         assert len(ex.functions) == 1
+231         fn = ex.functions[0]"
+L0284,49951e4,tests/test_mrdiff.py,232,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"231         fn = ex.functions[0]
+232         assert fn.bare_name == ""add""
+233         assert fn.resolution == diffextract.RESOLUTION_CODEGRAPH"
+L0285,49951e4,tests/test_mrdiff.py,233,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"232         assert fn.bare_name == ""add""
+233         assert fn.resolution == diffextract.RESOLUTION_CODEGRAPH
+234         assert fn.as_target() == (""src/foo.c"", ""add"")"
+L0286,49951e4,tests/test_mrdiff.py,234,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"233         assert fn.resolution == diffextract.RESOLUTION_CODEGRAPH
+234         assert fn.as_target() == (""src/foo.c"", ""add"")
+235         assert ex.unresolved_files == []"
+L0287,49951e4,tests/test_mrdiff.py,235,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"234         assert fn.as_target() == (""src/foo.c"", ""add"")
+235         assert ex.unresolved_files == []
+236         d = ex.to_dict()"
+L0288,49951e4,tests/test_mrdiff.py,237,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"236         d = ex.to_dict()
+237         assert d[""counts""][""trusted""] == 1 and d[""counts""][""conflict""] == 0
+238"
+L0289,49951e4,tests/test_mrdiff.py,242,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"241         ex = diffextract.extract(root, ""HEAD"", ""HEAD"")
+242         assert ex.functions == [] and ex.file_diffs == []
+243"
+L0290,49951e4,tests/test_mrdiff.py,255,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"254         ex = diffextract.extract(root, ""HEAD~1"", ""HEAD"")
+255         assert ex.functions == []
+256         assert ex.unresolved_files == [""src/foo.c""]"
+L0291,49951e4,tests/test_mrdiff.py,256,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"255         assert ex.functions == []
+256         assert ex.unresolved_files == [""src/foo.c""]
+257"
+L0292,49951e4,tests/test_mrdiff.py,272,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"271         ex = diffextract.extract(root, ""HEAD~1"", ""HEAD"")
+272         assert len(ex.functions) == 1
+273         fn = ex.functions[0]"
+L0293,49951e4,tests/test_mrdiff.py,274,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"273         fn = ex.functions[0]
+274         assert fn.bare_name == ""add""
+275         assert fn.resolution == diffextract.RESOLUTION_CONFLICT"
+L0294,49951e4,tests/test_mrdiff.py,275,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"274         assert fn.bare_name == ""add""
+275         assert fn.resolution == diffextract.RESOLUTION_CONFLICT
+276         assert ""totally_other_fn"" in fn.note"
+L0295,49951e4,tests/test_mrdiff.py,276,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"275         assert fn.resolution == diffextract.RESOLUTION_CONFLICT
+276         assert ""totally_other_fn"" in fn.note
+277         assert ex.conflict_functions == [fn]"
+L0296,49951e4,tests/test_mrdiff.py,277,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"276         assert ""totally_other_fn"" in fn.note
+277         assert ex.conflict_functions == [fn]
+278         assert ex.trusted_functions == []"
+L0297,49951e4,tests/test_mrdiff.py,278,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"277         assert ex.conflict_functions == [fn]
+278         assert ex.trusted_functions == []
+279"
+L0298,49951e4,tests/test_ocrscan.py,26,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"25         issues = parse_ocr_output(raw)
+26         assert len(issues) == 1
+27         it = issues[0]"
+L0299,49951e4,tests/test_ocrscan.py,28,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"27         it = issues[0]
+28         assert it[""issue_id""] == ""ISSUE-01""
+29         assert it[""file""] == ""src/foo.c"" and it[""lines""] == ""42"""
+L0300,49951e4,tests/test_ocrscan.py,29,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"28         assert it[""issue_id""] == ""ISSUE-01""
+29         assert it[""file""] == ""src/foo.c"" and it[""lines""] == ""42""
+30         assert it[""severity""] == ""high"""
+L0301,49951e4,tests/test_ocrscan.py,30,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"29         assert it[""file""] == ""src/foo.c"" and it[""lines""] == ""42""
+30         assert it[""severity""] == ""high""
+31         assert it[""category""] == ""NPE"""
+L0302,49951e4,tests/test_ocrscan.py,31,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"30         assert it[""severity""] == ""high""
+31         assert it[""category""] == ""NPE""
+32         assert ""realloc"" in it[""root_cause""]"
+L0303,49951e4,tests/test_ocrscan.py,32,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"31         assert it[""category""] == ""NPE""
+32         assert ""realloc"" in it[""root_cause""]
+33         assert it[""source""] == ""open-code-review"""
+L0304,49951e4,tests/test_ocrscan.py,33,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"32         assert ""realloc"" in it[""root_cause""]
+33         assert it[""source""] == ""open-code-review""
+34"
+L0305,49951e4,tests/test_ocrscan.py,42,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"41         issues = parse_ocr_output(raw)
+42         assert issues[0][""lines""] == ""10-15""
+43         assert issues[0][""severity""] == ""medium"""
+L0306,49951e4,tests/test_ocrscan.py,43,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"42         assert issues[0][""lines""] == ""10-15""
+43         assert issues[0][""severity""] == ""medium""
+44"
+L0307,49951e4,tests/test_ocrscan.py,50,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"49         ]}})
+50         assert len(parse_ocr_output(raw)) == 1
+51"
+L0308,49951e4,tests/test_ocrscan.py,54,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"53         raw = json.dumps([{""file"": ""c.c"", ""line"": 1, ""message"": ""y""}])
+54         assert len(parse_ocr_output(raw)) == 1
+55"
+L0309,49951e4,tests/test_ocrscan.py,59,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"58         raw = 'Reviewing src/foo.c...\n{""comments"": [{""file"": ""d.c"", ""line"": 2, ""message"": ""z""}]}\nDone.\n'
+59         assert len(parse_ocr_output(raw)) == 1
+60"
+L0310,49951e4,tests/test_ocrscan.py,62,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"61     def test_empty_and_garbage(self):
+62         assert parse_ocr_output("""") == []
+63         assert parse_ocr_output(""not json at all"") == []"
+L0311,49951e4,tests/test_ocrscan.py,63,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"62         assert parse_ocr_output("""") == []
+63         assert parse_ocr_output(""not json at all"") == []
+64         assert parse_ocr_output({""comments"": []}) == []"
+L0312,49951e4,tests/test_ocrscan.py,64,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"63         assert parse_ocr_output(""not json at all"") == []
+64         assert parse_ocr_output({""comments"": []}) == []
+65         # 无 file 字段的条目跳过（无法定位的问题对复现闭环无意义）"
+L0313,49951e4,tests/test_ocrscan.py,66,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"65         # 无 file 字段的条目跳过（无法定位的问题对复现闭环无意义）
+66         assert parse_ocr_output({""comments"": [{""message"": ""no file""}]}) == []
+67"
+L0314,49951e4,tests/test_ocrscan.py,73,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"72         ids = [x[""issue_id""] for x in parse_ocr_output(raw)]
+73         assert ids == [""ISSUE-01"", ""ISSUE-02"", ""ISSUE-03""]
+74"
+L0315,49951e4,tests/test_ocrscan.py,78,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"77         raw = json.dumps({""comments"": [{""file"": ""e.c"", ""line"": 1, ""message"": ""m""}]})
+78         assert parse_ocr_output(raw)[0][""trigger_condition""] == """"
+79"
+L0316,49951e4,tests/test_ocrscan.py,83,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"82     def test_is_ocr_available_bool(self):
+83         assert isinstance(is_ocr_available(), bool)
+84"
+L0317,49951e4,tests/test_ocrscan.py,113,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"112             cfg = load_config()
+113             assert cfg.scan_backend == ""auto""
+114         finally:"
+L0318,49951e4,tests/test_quality.py,11,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"10     rows = [quality.result(name, ""disabled"") for name in quality.CHECKS[""scan""]]
+11     assert quality.verdict(""scan"", []) == ""incomplete""
+12     assert quality.verdict(""scan"", rows) == ""skipped"""
+L0319,49951e4,tests/test_quality.py,12,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"11     assert quality.verdict(""scan"", []) == ""incomplete""
+12     assert quality.verdict(""scan"", rows) == ""skipped""
+13     rows[0] = quality.result(rows[0][""name""], ""findings"", 1)"
+L0320,49951e4,tests/test_quality.py,14,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"13     rows[0] = quality.result(rows[0][""name""], ""findings"", 1)
+14     assert quality.verdict(""scan"", rows) == ""failed""
+15     rows[1] = quality.result(rows[1][""name""], ""missing"")"
+L0321,49951e4,tests/test_quality.py,16,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"15     rows[1] = quality.result(rows[1][""name""], ""missing"")
+16     assert quality.verdict(""scan"", rows) == ""incomplete""
+17     assert quality.verdict(""scan"", rows + rows) == ""incomplete"""
+L0322,49951e4,tests/test_quality.py,17,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"16     assert quality.verdict(""scan"", rows) == ""incomplete""
+17     assert quality.verdict(""scan"", rows + rows) == ""incomplete""
+18"
+L0323,49951e4,tests/test_quality.py,33,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"32 
+33     assert status(10) == ""passed""
+34     assert status(100) == ""incomplete"""
+L0324,49951e4,tests/test_quality.py,34,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"33     assert status(10) == ""passed""
+34     assert status(100) == ""incomplete""
+35     doc[""covered""] = 1"
+L0325,49951e4,tests/test_quality.py,36,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"35     doc[""covered""] = 1
+36     assert status(11) == ""incomplete""
+37     doc.update(covered=2, findings=1)"
+L0326,49951e4,tests/test_quality.py,38,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"37     doc.update(covered=2, findings=1)
+38     assert status(11) == ""failed""
+39     lock.write_bytes(b""changed"")"
+L0327,49951e4,tests/test_quality.py,40,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"39     lock.write_bytes(b""changed"")
+40     assert status(11) == ""incomplete""
+41"
+L0328,49951e4,tests/test_quality.py,47,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"46     report.write_text(json.dumps(dict(version=1, context=""gcc-v1"", diagnostics=[row, row])))
+47     assert scanning.diagnostics(report, report, tmp_path)[""reason""] == ""incomparable""
+48"
+L0329,49951e4,tests/test_quality.py,54,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"53     args = SimpleNamespace(command=""scan"")
+54     assert quality.run(SimpleNamespace(source_path=tmp_path, runs_dir=tmp_path), args) == 0
+55     folder, = tmp_path.iterdir()"
+L0330,49951e4,tests/test_quality.py,57,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"56     data = quality.read_summary(folder)
+57     assert data[""status""] == ""passed""
+58     for field, value in [(""version"", 2), (""note"", ""private""), (""checks"", []),"
+L0331,49951e4,tests/test_quality.py,61,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"60         (folder / ""quality_summary.json"").write_text(json.dumps({**data, field: value}))
+61         assert quality.read_summary(folder) is None
+62"
+L0332,49951e4,tests/test_quality.py,68,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"67     rows = scanning.scan(tmp_path, args, tmp_path)
+68     assert quality.verdict(""scan"", rows) == ""incomplete""
+69"
+L0333,49951e4,tests/test_quality.py,73,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"72     for row in [None, {}, {""name"": []}, ""bad""]:
+73         assert quality.verdict(""security"", [row] * 3) == ""incomplete""
+74     for kind in (""security"", ""load""):"
+L0334,49951e4,tests/test_quality.py,76,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"75         rows = [quality.result(n) for n in quality.CHECKS[kind]]
+76         assert quality.verdict(kind, rows) == ""incomplete"""
+L0335,49951e4,tests/test_quality_baseline.py,2,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"1 """"""Core CLI imports and push policy work independently of the agent SDK.""""""
+2 import subprocess
+3 import sys"
+L0336,49951e4,tests/test_quality_baseline.py,10,B603,已加固，规则仍提示,已添加30秒超时；当前解释器固定-S -c导入源码，验证无SDK依赖路径，check=True。,"9 def test_without_sdk():
+10     subprocess.run([sys.executable, ""-S"", ""-c"",
+11                     ""import aicoverage.cli, aicoverage.runner, aicoverage.agents""],
+12                    cwd=Path(__file__).resolve().parents[1], check=True)
+13     for command in (""loop"", ""mr"", ""report""):"
+L0337,49951e4,tests/test_quality_baseline.py,14,B603,已加固，规则仍提示,已添加30秒超时；当前解释器对固定CLI子命令查询帮助，check=True检查结果。,"13     for command in (""loop"", ""mr"", ""report""):
+14         subprocess.run([sys.executable, ""-S"", ""-m"", ""aicoverage"", command, ""--help""],
+15                        cwd=Path(__file__).resolve().parents[1], check=True, capture_output=True)
+16"
+L0338,49951e4,tests/test_quality_baseline.py,27,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"26     monkeypatch.setattr(subprocess, ""check_output"", lambda *a, **kw: next(outputs))
+27     assert check_history.check(""a"", ""b"") == 1
+28     assert value.decode() not in capsys.readouterr().out"
+L0339,49951e4,tests/test_quality_baseline.py,28,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"27     assert check_history.check(""a"", ""b"") == 1
+28     assert value.decode() not in capsys.readouterr().out"
+L0340,49951e4,tests/test_quality_report.py,17,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"16         for name in sorted(quality.CHECKS[""scan""])])
+17     assert quality.run(cfg, SimpleNamespace(command=""scan"")) == 2
+18     folder, = cfg.runs_dir.iterdir()"
+L0341,49951e4,tests/test_quality_report.py,25,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"24     capsys.readouterr()
+25     assert cli._cmd_report(cfg, SimpleNamespace(run_id=folder.name, list=False)) == 0
+26     assert ""audit | incomplete | missing"" in capsys.readouterr().out"
+L0342,49951e4,tests/test_quality_report.py,26,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"25     assert cli._cmd_report(cfg, SimpleNamespace(run_id=folder.name, list=False)) == 0
+26     assert ""audit | incomplete | missing"" in capsys.readouterr().out
+27     row, = store.scan_runs(cfg.runs_dir)"
+L0343,49951e4,tests/test_quality_report.py,28,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"27     row, = store.scan_runs(cfg.runs_dir)
+28     assert (row[""type""], row[""status""]) == (""scan"", ""incomplete"")
+29     assert store.get_run(cfg.runs_dir, folder.name)[""summary""] == quality.read_summary(folder)"
+L0344,49951e4,tests/test_quality_report.py,29,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"28     assert (row[""type""], row[""status""]) == (""scan"", ""incomplete"")
+29     assert store.get_run(cfg.runs_dir, folder.name)[""summary""] == quality.read_summary(folder)
+30     assert store.get_run(cfg.runs_dir, "".."") is None"
+L0345,49951e4,tests/test_quality_report.py,30,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"29     assert store.get_run(cfg.runs_dir, folder.name)[""summary""] == quality.read_summary(folder)
+30     assert store.get_run(cfg.runs_dir, "".."") is None
+31"
+L0346,49951e4,tests/test_quality_report.py,43,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"42     with TestClient(create_app(cfg)) as client:
+43         assert client.get(endpoint).json()[""status""] == ""incomplete""
+44         assert client.post(endpoint).status_code == 405"
+L0347,49951e4,tests/test_quality_report.py,44,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"43         assert client.get(endpoint).json()[""status""] == ""incomplete""
+44         assert client.post(endpoint).status_code == 405
+45         assert client.get(""/api/runs/unknown"").status_code == 404"
+L0348,49951e4,tests/test_quality_report.py,45,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"44         assert client.post(endpoint).status_code == 405
+45         assert client.get(""/api/runs/unknown"").status_code == 404
+46         path = folder / ""quality_summary.json"""
+L0349,49951e4,tests/test_quality_report.py,48,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"47         path.write_text(json.dumps({**quality.read_summary(folder), ""note"": ""SYNTHETIC_PRIVATE""}))
+48         assert client.get(endpoint).status_code == 404
+49         assert ""SYNTHETIC_PRIVATE"" not in client.get(""/api/runs"").text"
+L0350,49951e4,tests/test_quality_report.py,49,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"48         assert client.get(endpoint).status_code == 404
+49         assert ""SYNTHETIC_PRIVATE"" not in client.get(""/api/runs"").text"
+L0351,49951e4,tests/test_sandbox.py,54,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"53         res = HostSandbox().run(""echo hello"", cwd=tmp_path, timeout=30)
+54         assert isinstance(res, SandboxResult)
+55         assert res.rc == 0 and ""hello"" in res.log and res.backend == ""host"""
+L0352,49951e4,tests/test_sandbox.py,55,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"54         assert isinstance(res, SandboxResult)
+55         assert res.rc == 0 and ""hello"" in res.log and res.backend == ""host""
+56"
+L0353,49951e4,tests/test_sandbox.py,59,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"58         res = HostSandbox().run(f'\x22{sys.executable}\x22 -c ""raise SystemExit(3)""', cwd=tmp_path, timeout=30)
+59         assert res.rc == 3
+60"
+L0354,49951e4,tests/test_sandbox.py,64,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"63                                 env={""AICOV_PROBE"": ""xyz""})
+64         assert ""xyz"" in res.log
+65"
+L0355,49951e4,tests/test_sandbox.py,71,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"70         # runtime 探测被禁用模拟不可用也不影响：enabled=False 直接 Host
+71         assert get_sandbox(cfg).name == ""host""
+72"
+L0356,49951e4,tests/test_sandbox.py,85,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"84         s = sb.get_sandbox(cfg)
+85         assert isinstance(s, DockerSandbox) and s.name == ""docker"" and is_isolated(s)
+86"
+L0357,49951e4,tests/test_sandbox.py,105,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"104         argv = s.build_argv(cwd=cfg.source_path, env={""AICOV_SRC"": ""/x""}, network=False)
+105         assert argv[:3] == [""docker"", ""run"", ""--rm""]
+106         assert ""--network"" in argv and argv[argv.index(""--network"") + 1] == ""none"""
+L0358,49951e4,tests/test_sandbox.py,106,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"105         assert argv[:3] == [""docker"", ""run"", ""--rm""]
+106         assert ""--network"" in argv and argv[argv.index(""--network"") + 1] == ""none""
+107         # 同路径挂载（gcov 绝对路径约束）"
+L0359,49951e4,tests/test_sandbox.py,109,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"108         i = argv.index(""-v"")
+109         assert argv[i + 1] == f""{cfg.source_path}:{cfg.source_path}""
+110         # 命令经 stdin 传给 bash -s"
+L0360,49951e4,tests/test_sandbox.py,111,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"110         # 命令经 stdin 传给 bash -s
+111         assert argv[-2:] == [""bash"", ""-s""]
+112"
+L0361,49951e4,tests/test_sandbox.py,116,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"115         argv = s.build_argv(cwd=tmp_path, env={}, network=True)
+116         assert argv[argv.index(""--network"") + 1] == ""bridge""
+117"
+L0362,49951e4,tests/test_sandbox.py,121,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"120         argv = s.build_argv(cwd=tmp_path, env={}, network=False)
+121         assert argv[argv.index(""--memory"") + 1] == ""2g""
+122         assert argv[argv.index(""--cpus"") + 1] == ""2"""
+L0363,49951e4,tests/test_sandbox.py,122,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"121         assert argv[argv.index(""--memory"") + 1] == ""2g""
+122         assert argv[argv.index(""--cpus"") + 1] == ""2""
+123         assert argv[argv.index(""--pids-limit"") + 1] == ""256"""
+L0364,49951e4,tests/test_sandbox.py,123,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"122         assert argv[argv.index(""--cpus"") + 1] == ""2""
+123         assert argv[argv.index(""--pids-limit"") + 1] == ""256""
+124         if hasattr(__import__(""os""), ""getuid""):"
+L0365,49951e4,tests/test_sandbox.py,125,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"124         if hasattr(__import__(""os""), ""getuid""):
+125             assert argv[argv.index(""--user"") + 1] == \
+126                 f""{__import__('os').getuid()}:{__import__('os').getgid()}""
+127"
+L0366,49951e4,tests/test_sandbox.py,134,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"133         joined = "" "".join(argv)
+134         assert ""-e AICOV_SRC=/p"" in joined
+135         assert ""-e AICOV_RUN_DIR=/p/.aicoverage/runs/LOOP_1"" in joined"
+L0367,49951e4,tests/test_sandbox.py,135,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"134         assert ""-e AICOV_SRC=/p"" in joined
+135         assert ""-e AICOV_RUN_DIR=/p/.aicoverage/runs/LOOP_1"" in joined
+136         assert ""-e PATH=/usr/bin"" in joined"
+L0368,49951e4,tests/test_sandbox.py,136,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"135         assert ""-e AICOV_RUN_DIR=/p/.aicoverage/runs/LOOP_1"" in joined
+136         assert ""-e PATH=/usr/bin"" in joined
+137         assert ""UNRELATED_FIELD=no"" not in joined          # 非 passthrough 键不透传"
+L0369,49951e4,tests/test_sandbox.py,137,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"136         assert ""-e PATH=/usr/bin"" in joined
+137         assert ""UNRELATED_FIELD=no"" not in joined          # 非 passthrough 键不透传
+138         assert ""-e HOME=/tmp"" in joined           # 非 root 映射后可写 HOME"
+L0370,49951e4,tests/test_sandbox.py,138,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"137         assert ""UNRELATED_FIELD=no"" not in joined          # 非 passthrough 键不透传
+138         assert ""-e HOME=/tmp"" in joined           # 非 root 映射后可写 HOME
+139"
+L0371,49951e4,tests/test_sandbox.py,143,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"142         argv = s.build_argv(cwd=tmp_path, env={}, network=False)
+143         assert ""--security-opt"" in argv and ""no-new-privileges"" in argv
+144"
+L0372,49951e4,tests/test_sandbox.py,152,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"151         cmd = sandbox_collect_command(cfg, out)
+152         assert cmd.startswith(""python3 -c "")
+153         assert ""collect_coverage"" in cmd"
+L0373,49951e4,tests/test_sandbox.py,153,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"152         assert cmd.startswith(""python3 -c "")
+153         assert ""collect_coverage"" in cmd
+154         assert str(cfg.config_path) in cmd and str(out) in cmd"
+L0374,49951e4,tests/test_sandbox.py,154,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"153         assert ""collect_coverage"" in cmd
+154         assert str(cfg.config_path) in cmd and str(out) in cmd
+155"
+L0375,49951e4,tests/test_sandbox.py,162,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"161         sb._runtime_cache.clear()
+162         assert sb.runtime_available(""docker"") is False
+163"
+L0376,49951e4,tests/test_sandbox.py,174,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"173         sb._runtime_cache.clear()
+174         assert sb.runtime_available(""docker"") is False
+175"
+L0377,49951e4,tests/test_sandbox.py,189,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"188         monkeypatch.setattr(sb.shutil, ""which"", _boom)
+189         assert sb.runtime_available(""docker"", cache) is True
+190"
+L0378,49951e4,tests/test_sandbox.py,198,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"197         cfg = _mk_cfg(tmp_path, sandbox_enabled=False)
+198         assert sb.ensure_agent_shims(cfg) is None
+199"
+L0379,49951e4,tests/test_sandbox.py,203,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"202         cfg = _mk_cfg(tmp_path, sandbox_enabled=True, sandbox_agent_shims=False)
+203         assert sb.ensure_agent_shims(cfg) is None
+204"
+L0380,49951e4,tests/test_sandbox.py,209,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"208         shims = sb.ensure_agent_shims(cfg)
+209         assert shims is not None and shims.is_dir()
+210         for name in (""gcc"", ""make"", ""cmake""):"
+L0381,49951e4,tests/test_sandbox.py,212,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"211             script = shims / name
+212             assert script.exists()
+213             assert script.stat().st_mode & 0o111, f""{name} 应可执行"""
+L0382,49951e4,tests/test_sandbox.py,213,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"212             assert script.exists()
+213             assert script.stat().st_mode & 0o111, f""{name} 应可执行""
+214             body = script.read_text(encoding=""utf-8"")"
+L0383,49951e4,tests/test_sandbox.py,215,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"214             body = script.read_text(encoding=""utf-8"")
+215             assert ""sandbox_shim"" in body and name in body
+216         # 自定义命令表生效"
+L0384,49951e4,tests/test_sandbox.py,221,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"220         shims2 = sb.ensure_agent_shims(cfg2)
+221         assert (shims2 / ""mycc"").exists() and not (shims2 / ""gcc"").exists()
+222"
+L0385,49951e4,tests/test_sandbox.py,227,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"226                             cmd='gcc -c ""a b.c""')
+227         assert argv[-3:] == [""gcc"", ""-c"", ""a b.c""]
+228         assert ""sentinel"" not in "" "".join(argv)"
+L0386,49951e4,tests/test_sandbox.py,228,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"227         assert argv[-3:] == [""gcc"", ""-c"", ""a b.c""]
+228         assert ""sentinel"" not in "" "".join(argv)
+229"
+L0387,49951e4,tests/test_sandbox.py,241,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"240         env = AgentRunner(cfg)._build_env()
+241         assert env[""PATH""].startswith(shims + "":""), ""shim 目录必须前置 PATH""
+242         # PYTHONPATH 指向 aicoverage 包根（shim 脚本要能 import aicoverage）"
+L0388,49951e4,tests/test_sandbox.py,244,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"243         import aicoverage as _pkg
+244         assert Path(env[""PYTHONPATH""]) == Path(_pkg.__file__).resolve().parent.parent
+245"
+L0389,49951e4,tests/test_sandbox.py,252,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"251         env = AgentRunner(cfg)._build_env()
+252         assert env[""PATH""] == ""/usr/bin""
+253"
+L0390,49951e4,tests/test_sandbox.py,257,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"256         monkeypatch.setattr(shim, ""load_config"", lambda *_: _mk_cfg(tmp_path))
+257         assert shim.main([""gcc"", ""-v""]) == 125
+258"
+L0391,49951e4,tests/test_sandbox.py,266,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"265     monkeypatch.setattr(sb.subprocess, ""run"", lambda *a, **kw: pytest.fail(""process started""))
+266     assert run_shell(cmd, tmp_path)[0] == 126
+267"
+L0392,49951e4,tests/test_sandbox.py,272,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"271     rc, out, _ = run_shell(""echo CFLAGS='-O0 -g --coverage' '$HOME'"", tmp_path)
+272     assert rc == 0 and out.strip() == ""CFLAGS=-O0 -g --coverage $HOME""
+273"
+L0393,49951e4,tests/test_scanverify.py,43,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"42                              _FakeExec(""FAIL"", failures=1), {""verdict"": ""pass""})
+43         assert v[""ISSUE-01""][""verdict""] == VERDICT_UNOBSERVABLE
+44         assert ""当前架构"" in v[""ISSUE-01""][""evidence""]"
+L0394,49951e4,tests/test_scanverify.py,44,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"43         assert v[""ISSUE-01""][""verdict""] == VERDICT_UNOBSERVABLE
+44         assert ""当前架构"" in v[""ISSUE-01""][""evidence""]
+45"
+L0395,49951e4,tests/test_scanverify.py,48,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"47         v = compute_verdicts(_ISSUES, {}, {}, None, {""verdict"": ""pass""})
+48         assert all(x[""verdict""] == VERDICT_INCONCLUSIVE for x in v.values())
+49"
+L0396,49951e4,tests/test_scanverify.py,56,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"55                              {""verdict"": ""fail""})
+56         assert v[""ISSUE-01""][""verdict""] == VERDICT_INCONCLUSIVE
+57"
+L0397,49951e4,tests/test_scanverify.py,64,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"63                              _FakeExec(""FAIL"", failures=1), {""verdict"": ""pass""})
+64         assert v[""ISSUE-01""][""verdict""] == VERDICT_CONFIRMED
+65"
+L0398,49951e4,tests/test_scanverify.py,72,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"71                              _FakeExec(""PASS""), {""verdict"": ""pass""})
+72         assert v[""ISSUE-01""][""verdict""] == VERDICT_FALSE_POSITIVE
+73"
+L0399,49951e4,tests/test_scanverify.py,79,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"78                              {""verdict"": ""pass""})
+79         assert v[""ISSUE-01""][""verdict""] == VERDICT_INCONCLUSIVE
+80"
+L0400,49951e4,tests/test_scanverify.py,93,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"92         # 用整体 PASS 验证：confirmed 需要 FAIL 执行）
+93         assert v[""ISSUE-02""][""verdict""] == VERDICT_FALSE_POSITIVE
+94         assert v[""ISSUE-03""][""verdict""] == VERDICT_UNOBSERVABLE"
+L0401,49951e4,tests/test_scanverify.py,94,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"93         assert v[""ISSUE-02""][""verdict""] == VERDICT_FALSE_POSITIVE
+94         assert v[""ISSUE-03""][""verdict""] == VERDICT_UNOBSERVABLE
+95         assert v[""ISSUE-04""][""verdict""] == VERDICT_INCONCLUSIVE"
+L0402,49951e4,tests/test_scanverify.py,95,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"94         assert v[""ISSUE-03""][""verdict""] == VERDICT_UNOBSERVABLE
+95         assert v[""ISSUE-04""][""verdict""] == VERDICT_INCONCLUSIVE
+96"
+L0403,49951e4,tests/test_scanverify.py,101,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"100         md = render_scan_markdown({""issues"": [], ""scan_summary"": ""无问题""})
+101         assert ""未发现问题"" in md
+102"
+L0404,49951e4,tests/test_scanverify.py,114,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"113         md = render_scan_markdown(result)
+114         assert ""🔴 坐实"" in md and ""🟢 疑似误报"" in md
+115         assert ""⚪ 不可观测"" in md and ""🟡 待人工"" in md"
+L0405,49951e4,tests/test_scanverify.py,115,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"114         assert ""🔴 坐实"" in md and ""🟢 疑似误报"" in md
+115         assert ""⚪ 不可观测"" in md and ""🟡 待人工"" in md
+116         # 人工优先看坐实的：confirmed → inconclusive → unobservable → false_positive"
+L0406,49951e4,tests/test_scanverify.py,117,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"116         # 人工优先看坐实的：confirmed → inconclusive → unobservable → false_positive
+117         assert (md.index(""ISSUE-01"") < md.index(""ISSUE-04"")
+118                 < md.index(""ISSUE-03"") < md.index(""ISSUE-02""))
+119         assert ""正向断言"" in md  # 裁决语义说明"
+L0407,49951e4,tests/test_scanverify.py,119,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"118                 < md.index(""ISSUE-03"") < md.index(""ISSUE-02""))
+119         assert ""正向断言"" in md  # 裁决语义说明
+120"
+L0408,49951e4,tests/test_scanverify.py,139,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"138         summary = asyncio.run(run_mr_loop(cfg, base_ref=""HEAD~1"", head_ref=""HEAD""))
+139         assert summary[""status""] == ""error""
+140         assert summary[""exit_reason""] == ""codegraph_disabled"""
+L0409,49951e4,tests/test_scanverify.py,140,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"139         assert summary[""status""] == ""error""
+140         assert summary[""exit_reason""] == ""codegraph_disabled""
+141"
+L0410,49951e4,tests/test_scanverify.py,157,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"156         summary = asyncio.run(run_mr_loop(cfg, base_ref=""HEAD~1"", head_ref=""HEAD""))
+157         assert summary[""status""] == ""error""
+158         assert summary[""exit_reason""] == ""codegraph_not_indexed"""
+L0411,49951e4,tests/test_scanverify.py,158,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"157         assert summary[""status""] == ""error""
+158         assert summary[""exit_reason""] == ""codegraph_not_indexed""
+159"
+L0412,49951e4,tests/test_security_quality.py,1,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"1 import subprocess
+2 from types import SimpleNamespace
+3"
+L0413,49951e4,tests/test_security_quality.py,10,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"9 def test_synthetic_policy_and_privacy():
+10     assert quality.verdict(""security"", quality_worker.regression()) == ""passed""
+11"
+L0414,49951e4,tests/test_security_quality.py,18,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"17     monkeypatch.setattr(subprocess, ""run"", lambda *a, **kw: pytest.fail(""host fallback""))
+18     assert quality.verdict(""security"", isolated.execute(""security"", SimpleNamespace(), tmp_path)) == ""incomplete""
+19"
+L0415,49951e4,tests/test_security_quality.py,33,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"32     rows = isolated.execute(""security"", args, tmp_path)
+33     assert all(x[""reason""] == ""timeout"" for x in rows)
+34     run, clean = calls"
+L0416,49951e4,tests/test_security_quality.py,35,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"34     run, clean = calls
+35     assert {""--network=none"", ""--read-only"", ""--pull=never"", ""--cap-drop=ALL""} <= set(run)
+36     assert not {""-v"", ""--mount"", ""-e"", ""--privileged""} & set(run)"
+L0417,49951e4,tests/test_security_quality.py,36,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"35     assert {""--network=none"", ""--read-only"", ""--pull=never"", ""--cap-drop=ALL""} <= set(run)
+36     assert not {""-v"", ""--mount"", ""-e"", ""--privileged""} & set(run)
+37     assert clean[1:3] == [""rm"", ""-f""] and clean[-1] == run[run.index(""--name"")+1]"
+L0418,49951e4,tests/test_security_quality.py,37,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"36     assert not {""-v"", ""--mount"", ""-e"", ""--privileged""} & set(run)
+37     assert clean[1:3] == [""rm"", ""-f""] and clean[-1] == run[run.index(""--name"")+1]
+38     with pytest.raises(ValueError):"
+L0419,49951e4,tests/test_unittest.py,12,B404,保留必要导入,逐项核对本模块进程调用（或模拟测试调用）；导入subprocess本身不执行命令，保留必要依赖。各实际调用的依据见本清单对应B603行。,"11 import shutil
+12 import subprocess as sp
+13 import sys"
+L0420,49951e4,tests/test_unittest.py,80,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"79         cfg = ut_project
+80         assert cfg.ut_compiler == ""gcc""
+81         assert cfg.ut_flags == [""-O0"", ""-g"", ""-Wall""]"
+L0421,49951e4,tests/test_unittest.py,81,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"80         assert cfg.ut_compiler == ""gcc""
+81         assert cfg.ut_flags == [""-O0"", ""-g"", ""-Wall""]
+82         assert cfg.ut_link_libs == []"
+L0422,49951e4,tests/test_unittest.py,82,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"81         assert cfg.ut_flags == [""-O0"", ""-g"", ""-Wall""]
+82         assert cfg.ut_link_libs == []
+83         assert str(cfg.ut_obj_dir).endswith("".aicoverage/ut"")"
+L0423,49951e4,tests/test_unittest.py,83,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"82         assert cfg.ut_link_libs == []
+83         assert str(cfg.ut_obj_dir).endswith("".aicoverage/ut"")
+84"
+L0424,49951e4,tests/test_unittest.py,88,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"87         env = cfg.to_env()
+88         assert env[""AICOV_UT_OBJ_DIR""] == str(cfg.ut_obj_path)
+89         assert env[""AICOV_UT_COMPILER""] == ""gcc"""
+L0425,49951e4,tests/test_unittest.py,89,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"88         assert env[""AICOV_UT_OBJ_DIR""] == str(cfg.ut_obj_path)
+89         assert env[""AICOV_UT_COMPILER""] == ""gcc""
+90         assert ""Wall"" in env[""AICOV_UT_FLAGS""]"
+L0426,49951e4,tests/test_unittest.py,90,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"89         assert env[""AICOV_UT_COMPILER""] == ""gcc""
+90         assert ""Wall"" in env[""AICOV_UT_FLAGS""]
+91"
+L0427,49951e4,tests/test_unittest.py,113,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"112         ut_bin = cfg.ut_obj_path / ""ut_parse""
+113         assert ut_bin.exists(), f""单测二进制未生成: {ut_bin}""
+114         assert len(list(cfg.ut_obj_path.glob(""*.gcno""))) >= 1, ""未生成 .gcno（插桩没生效）"""
+L0428,49951e4,tests/test_unittest.py,114,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"113         assert ut_bin.exists(), f""单测二进制未生成: {ut_bin}""
+114         assert len(list(cfg.ut_obj_path.glob(""*.gcno""))) >= 1, ""未生成 .gcno（插桩没生效）""
+115"
+L0429,49951e4,tests/test_unittest.py,121,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"120         # .gcda 名跟源文件（parse.gcda），不跟 -o 产物名
+121         assert list(cfg.ut_obj_path.glob(""*.gcda"")), ""运行后未生成 .gcda""
+122"
+L0430,49951e4,tests/test_unittest.py,131,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"130         parse_opt = next((f for f in report.functions if f.name == ""parse_opt""), None)
+131         assert parse_opt is not None, f""未找到 parse_opt；files={list(report.files)}""
+132         assert parse_opt.hit, ("
+L0431,49951e4,tests/test_unittest.py,132,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"131         assert parse_opt is not None, f""未找到 parse_opt；files={list(report.files)}""
+132         assert parse_opt.hit, (
+133             f""parse_opt 被单测 driver 直接调用过，但 gcov 报告未命中——""
+134             f""单测通道未真正写入覆盖"")
+135         assert parse_opt.execution_count > 0"
+L0432,49951e4,tests/test_unittest.py,135,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"134             f""单测通道未真正写入覆盖"")
+135         assert parse_opt.execution_count > 0
+136         assert report.func_pct == 100.0, f""parse_opt 应 100% 命中，实际 {report.func_pct}%"""
+L0433,49951e4,tests/test_unittest.py,136,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"135         assert parse_opt.execution_count > 0
+136         assert report.func_pct == 100.0, f""parse_opt 应 100% 命中，实际 {report.func_pct}%""
+137"
+L0434,49951e4,tests/test_unittest.py,145,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"144         r = harness.run_driver(""ut_nonexistent"")
+145         assert r.rc == 127
+146         assert ""不存在"" in r.stderr"
+L0435,49951e4,tests/test_unittest.py,146,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"145         assert r.rc == 127
+146         assert ""不存在"" in r.stderr
+147"
+L0436,49951e4,tests/test_unittest.py,184,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"183         harness.assert_ut_compiled(res)
+184         assert ""-lm"" in res.cmd or any(a.endswith(""lm"") for a in res.cmd), \
+185             f""自动探测应追加 -lm，实际 cmd={res.cmd}""
+186         r = harness.run_driver(""ut_calc"")"
+L0437,49951e4,tests/test_unittest.py,222,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"221         r = harness.run_driver(""ut_crash"")
+222         assert r.rc < 0, f""driver 应崩溃（负 rc），实际 rc={r.rc}""
+223         assert ""SIGSEGV"" in r.stderr or ""signal"" in r.stderr.lower(), \"
+L0438,49951e4,tests/test_unittest.py,223,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"222         assert r.rc < 0, f""driver 应崩溃（负 rc），实际 rc={r.rc}""
+223         assert ""SIGSEGV"" in r.stderr or ""signal"" in r.stderr.lower(), \
+224             f""崩溃提示应含信号名，stderr={r.stderr}""
+225"
+L0439,49951e4,tests/test_unittest.py,234,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"233                                     build_cmd=""make"", binary=""app"")
+234         assert cfg.source_path == (tmp_path / ""proj"").resolve()
+235         assert cfg.name == ""demo"""
+L0440,49951e4,tests/test_unittest.py,235,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"234         assert cfg.source_path == (tmp_path / ""proj"").resolve()
+235         assert cfg.name == ""demo""
+236         assert cfg.build_cmd == ""make"""
+L0441,49951e4,tests/test_unittest.py,236,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"235         assert cfg.name == ""demo""
+236         assert cfg.build_cmd == ""make""
+237         assert str(cfg.binary_path).endswith(""app"")"
+L0442,49951e4,tests/test_unittest.py,237,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"236         assert cfg.build_cmd == ""make""
+237         assert str(cfg.binary_path).endswith(""app"")
+238         # 确定性阶段字段全部有默认值（to_env 不依赖 getattr 兜底也能工作）"
+L0443,49951e4,tests/test_unittest.py,240,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"239         env = cfg.to_env()
+240         assert env[""AICOV_UT_OBJ_DIR""] == str(cfg.ut_obj_path)
+241         assert env[""AICOV_UT_FLAGS""] == ""-O0 -g -Wall"""
+L0444,49951e4,tests/test_unittest.py,241,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"240         assert env[""AICOV_UT_OBJ_DIR""] == str(cfg.ut_obj_path)
+241         assert env[""AICOV_UT_FLAGS""] == ""-O0 -g -Wall""
+242         assert cfg.include_globs  # 默认 include 非空"
+L0445,49951e4,tests/test_unittest.py,242,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"241         assert env[""AICOV_UT_FLAGS""] == ""-O0 -g -Wall""
+242         assert cfg.include_globs  # 默认 include 非空
+243         assert cfg.func_target == 100.0"
+L0446,49951e4,tests/test_unittest.py,243,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"242         assert cfg.include_globs  # 默认 include 非空
+243         assert cfg.func_target == 100.0
+244         assert cfg.max_iter == 6"
+L0447,49951e4,tests/test_unittest.py,244,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"243         assert cfg.func_target == 100.0
+244         assert cfg.max_iter == 6
+245"
+L0448,49951e4,tests/test_unittest.py,253,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"252         first = cfg.source_files()
+253         assert len(first) == 1
+254         # 第二次调用应命中缓存（同一实例）"
+L0449,49951e4,tests/test_unittest.py,255,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"254         # 第二次调用应命中缓存（同一实例）
+255         assert cfg.source_files() == first
+256         # 新增文件后 invalidate 应反映变化"
+L0450,49951e4,tests/test_unittest.py,258,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"257         (src / ""src"" / ""b.c"").write_text(""int b(){return 2;}\n"", encoding=""utf-8"")
+258         assert cfg.source_files() == first, ""未失效前缓存应保持""
+259         cfg.invalidate_source_files()"
+L0451,49951e4,tests/test_unittest.py,260,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"259         cfg.invalidate_source_files()
+260         assert len(cfg.source_files()) == 2
+261"
+L0452,49951e4,tests/test_unittest.py,284,B603,已加固，规则仍提示,已添加60秒编译超时；gcc探测且仅编译临时合成源码，参数固定，check=True检查结果。,"283             encoding=""utf-8"")
+284         sp.run([shutil.which(""gcc""), ""--coverage"", ""-O0"", ""-g"",
+285                 ""src/parse.c"", ""src/main.c"", ""-o"", ""app""],
+286                check=True, capture_output=True, cwd=cfg.source_path)
+287         sp.run([""./app""], cwd=cfg.source_path, capture_output=True)"
+L0453,49951e4,tests/test_unittest.py,287,B603,已加固，规则仍提示,已固定合成程序绝对路径，30秒超时，check=True检查约定的零退出码。,"286                check=True, capture_output=True, cwd=cfg.source_path)
+287         sp.run([""./app""], cwd=cfg.source_path, capture_output=True)
+288"
+L0454,49951e4,tests/test_unittest.py,300,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"299         parse_opt = next(f for f in report.functions if f.name == ""parse_opt"")
+300         assert parse_opt.hit
+301         assert not parse_opt.ut_hit, ""E2E 也命中时不应标 ut_hit"""
+L0455,49951e4,tests/test_unittest.py,301,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"300         assert parse_opt.hit
+301         assert not parse_opt.ut_hit, ""E2E 也命中时不应标 ut_hit""
+302"
+L0456,49951e4,tests/test_unittest.py,317,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"316         fns = r2.files[""src/a.c""].functions
+317         assert fns[""only_ut""].ut_hit is True
+318         assert fns[""both""].ut_hit is False"
+L0457,49951e4,tests/test_unittest.py,318,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"317         assert fns[""only_ut""].ut_hit is True
+318         assert fns[""both""].ut_hit is False
+319         # 旧数据（无 ut_hit 字段）也应能加载（默认 False）"
+L0458,49951e4,tests/test_unittest.py,331,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"330         r3 = CoverageReport.load(old)
+331         assert r3.files[""src/a.c""].functions[""legacy""].ut_hit is False
+332"
+L0459,49951e4,tests/test_unittest.py,340,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"339         from aicoverage.config import ProjectConfig
+340         assert ProjectConfig.max_turns == 120, ""max_turns 默认应 120（80 对复杂项目易 context_overflow）""
+341         assert ProjectConfig.max_verify_retry == 3, ""max_verify_retry 默认应 3"""
+L0460,49951e4,tests/test_unittest.py,341,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"340         assert ProjectConfig.max_turns == 120, ""max_turns 默认应 120（80 对复杂项目易 context_overflow）""
+341         assert ProjectConfig.max_verify_retry == 3, ""max_verify_retry 默认应 3""
+342"
+L0461,49951e4,tests/test_unittest.py,356,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"355         cfg = load_config(str(src / ""aicoverage.toml""))
+356         assert cfg.max_turns == 150
+357         assert cfg.max_verify_retry == 4"
+L0462,49951e4,tests/test_unittest.py,357,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"356         assert cfg.max_turns == 150
+357         assert cfg.max_verify_retry == 4
+358"
+L0463,49951e4,tests/test_unittest.py,371,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"370         before = _snapshot_manifest_files(cfg, manifest)
+371         assert _changed_files(before, before) == set(), ""未改动应无变化文件""
+372"
+L0464,49951e4,tests/test_unittest.py,376,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"375         after = _snapshot_manifest_files(cfg, manifest)
+376         assert _changed_files(before, after) == {""test_a.py""}, ""修复后应检出变化""
+377         assert before[""test_a.py""] != after[""test_a.py""]"
+L0465,49951e4,tests/test_unittest.py,377,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"376         assert _changed_files(before, after) == {""test_a.py""}, ""修复后应检出变化""
+377         assert before[""test_a.py""] != after[""test_a.py""]
+378"
+L0466,49951e4,tests/test_unittest.py,387,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"386         snap = _snapshot_manifest_files(cfg, {""test_files"": [""ghost.py""]})
+387         assert snap[""ghost.py""] == """"
+388"
+L0467,49951e4,tests/test_unittest.py,413,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"412         after = _snapshot_manifest_files(cfg, m)
+413         assert _changed_files(before, after) == set()"
+L0468,49951e4,tests/test_write_scope.py,22,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"21 
+22     assert allowed(""gen-agent"", cfg.test_dir / ""case.py"")
+23     assert allowed(""gen-agent"", iteration / ""manifest.json"")"
+L0469,49951e4,tests/test_write_scope.py,23,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"22     assert allowed(""gen-agent"", cfg.test_dir / ""case.py"")
+23     assert allowed(""gen-agent"", iteration / ""manifest.json"")
+24     assert allowed(""verify-agent"", iteration / ""verify_report.json"")"
+L0470,49951e4,tests/test_write_scope.py,24,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"23     assert allowed(""gen-agent"", iteration / ""manifest.json"")
+24     assert allowed(""verify-agent"", iteration / ""verify_report.json"")
+25     assert allowed(""scan-agent"", iteration / ""scan_issues.json"")"
+L0471,49951e4,tests/test_write_scope.py,25,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"24     assert allowed(""verify-agent"", iteration / ""verify_report.json"")
+25     assert allowed(""scan-agent"", iteration / ""scan_issues.json"")
+26     assert allowed(""quality-agent"", iteration / ""quality_report.json"")"
+L0472,49951e4,tests/test_write_scope.py,26,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"25     assert allowed(""scan-agent"", iteration / ""scan_issues.json"")
+26     assert allowed(""quality-agent"", iteration / ""quality_report.json"")
+27     assert not allowed(""verify-agent"", tmp_path / ""verify_report.json"")"
+L0473,49951e4,tests/test_write_scope.py,27,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"26     assert allowed(""quality-agent"", iteration / ""quality_report.json"")
+27     assert not allowed(""verify-agent"", tmp_path / ""verify_report.json"")
+28     assert not allowed(""verify-agent"", run / ""iter_2"" / ""verify_report.json"")"
+L0474,49951e4,tests/test_write_scope.py,28,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"27     assert not allowed(""verify-agent"", tmp_path / ""verify_report.json"")
+28     assert not allowed(""verify-agent"", run / ""iter_2"" / ""verify_report.json"")
+29     assert not allowed(""gen-agent"", cfg.test_dir / ""alias"" / ""source.c"")"
+L0475,49951e4,tests/test_write_scope.py,29,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"28     assert not allowed(""verify-agent"", run / ""iter_2"" / ""verify_report.json"")
+29     assert not allowed(""gen-agent"", cfg.test_dir / ""alias"" / ""source.c"")
+30     assert not allowed(""gen-agent"", ""relative"")"
+L0476,49951e4,tests/test_write_scope.py,30,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"29     assert not allowed(""gen-agent"", cfg.test_dir / ""alias"" / ""source.c"")
+30     assert not allowed(""gen-agent"", ""relative"")
+31     assert not allowed(""gen-agent"", {})"
+L0477,49951e4,tests/test_write_scope.py,31,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"30     assert not allowed(""gen-agent"", ""relative"")
+31     assert not allowed(""gen-agent"", {})
+32     assert not allowed(""gen-agent"", {""path"": str(cfg.test_dir / ""x""), ""file_path"": ""other""})"
+L0478,49951e4,tests/test_write_scope.py,32,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"31     assert not allowed(""gen-agent"", {})
+32     assert not allowed(""gen-agent"", {""path"": str(cfg.test_dir / ""x""), ""file_path"": ""other""})
+33     assert not allowed(""other"", iteration / ""artifact.json"")"
+L0479,49951e4,tests/test_write_scope.py,33,B101,保留测试断言,保留有效pytest测试断言，检查行为、预期值或拒绝条件；不承担生产鉴权或输入校验。正常pytest测试模式下执行，不采用优化模式作为验收。,"32     assert not allowed(""gen-agent"", {""path"": str(cfg.test_dir / ""x""), ""file_path"": ""other""})
+33     assert not allowed(""other"", iteration / ""artifact.json"")"
