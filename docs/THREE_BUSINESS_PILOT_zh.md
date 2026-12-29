@@ -29,7 +29,7 @@
 
 ## 外卖年度账单
 
-实际技术栈是 Java 17、Spring Boot、Maven、H2 合成测试及本机 Redis，没有按前端工程处理。[质量分支](https://github.com/bollywu/waimai/tree/quality/business-validation)包含 b7c716f 业务修复和 4332b21 CI 记录。默认分支未改。
+实际技术栈是 Java 17、Spring Boot、Maven、H2 合成测试及本机 Redis，没有按前端工程处理。[质量分支](https://github.com/bollywu/waimai/tree/quality/business-validation)包含 b7c716f 业务修复、4332b21 CI 记录及 269a43d 测试隔离修复。默认分支未改。
 
 修复三项可复现问题。
 
@@ -39,7 +39,7 @@
 
 新增回归在原始实现的临时副本中运行 5 项，3 项失败。最终本机 `clean verify` 完成 37 项测试，0 失败、0 错误、0 跳过，产生 10 份 Surefire XML、JaCoCo 和可执行 jar。JaCoCo 行覆盖率为 883/1036，即 85.23%，分支为 201/1004，即 20.02%，方法为 324/398，即 81.41%。分支覆盖较低，下一步应补异常路径、消息重试、额度竞争与账单边界。
 
-WSL 原先缺少 JDK 17。本轮从已签名的软件源取得隔离工具链，临时目录中安装 JDK、下载 Maven 依赖，没有改全局 Java 环境。本机脚本为 `bash scripts/verify-business.sh`，需要 Java 17、Maven 和 redis-server。脚本拒绝复用 6390 上现有的服务，避免测试清理碰到其他实例。JUnit 检查要求至少 37 项且没有失败、错误或跳过。
+WSL 原先缺少 JDK 17。本轮从已签名的软件源取得隔离工具链，临时目录中安装 JDK、下载 Maven 依赖，没有改全局 Java 环境。本机脚本为 `bash scripts/verify-business.sh`，需要 Java 17、Maven 和 redis-server。脚本拒绝复用 6390 上现有的服务，避免测试清理碰到其他实例。最终 JUnit 检查要求至少 38 项且没有失败、错误或跳过。
 
 云端入口为 `.github/workflows/business-quality.yml`。本机 Maven 成功与 GitHub 运行结果是独立证据，远端结果需以对应 Actions 运行记录为准。
 
