@@ -2,7 +2,7 @@ name: Quality
 on:
   pull_request:
   push:
-    branches: [main, 'feat/quality-assurance-v02']
+    branches: [main, 'feat/quality-assurance-v02', 'feat/quality-agent-desktop']
 permissions:
   contents: read
 jobs:
@@ -36,7 +36,19 @@ jobs:
           echo "$RUNNER_TEMP/aicov-codegraph/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Check required test tools
         run: codegraph --version && python -c "import fastapi, httpx2, defusedxml"
-      - run: python -m pytest -q -rs
+      - name: Run regression tests and verify JUnit completeness
+        shell: bash
+        run: |
+          python -m pytest -q -rs --junitxml="$RUNNER_TEMP/regression.xml"
+          python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from aicoverage.gate import inspect_tests
+          result = inspect_tests(Path(os.environ["RUNNER_TEMP"]) / "regression.xml", 0)
+          print(result["detail"])
+          if result["state"] != "pass":
+              raise SystemExit("Incomplete test evidence")
+          PYTHON
       - name: Block medium and high static findings
         run: python -m bandit -q -ll -r aicoverage tests scripts
       - name: Static baseline summary
@@ -63,3 +75,29 @@ jobs:
               for row in stages:
                   print(f"- {row['users']} users, {row['requests']} requests, {row['errors']} errors", file=report)
           PYTHON
+
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - name: Compile desktop client with a non-personal test root
+        shell: powershell
+        run: .\desktop\build.ps1 -Root '/opt/example' -OutputDirectory $env:RUNNER_TEMP
+  verdict:
+    name: quality-verdict
+    needs: [checks, desktop]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require successful Linux matrix and Windows build
+        env:
+          LINUX: ${{ needs.checks.result }}
+          WINDOWS: ${{ needs.desktop.result }}
+        run: |
+          echo "Linux checks = $LINUX, Windows build = $WINDOWS" >> "$GITHUB_STEP_SUMMARY"
+          test "$LINUX" = success
+          test "$WINDOWS" = success
