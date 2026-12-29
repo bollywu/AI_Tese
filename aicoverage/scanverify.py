@@ -178,7 +178,13 @@ async def run_scan_track(
             _prompt_scan(cfg, run_id, scan_issues_path, changed_functions, diff_text),
             runs_dir=runs_dir, stage="scan", max_retries=2,
         )
-        scan_data = _read_json(scan_issues_path) or {"issues": [], "summary": "scan-agent 未产出"}
+        scan_data = _read_json(scan_issues_path)
+    if (not isinstance(scan_data, dict) or not isinstance(scan_data.get("issues"), list)
+            or any(not isinstance(i, dict) or not isinstance(i.get("issue_id"), str)
+                   or not i["issue_id"].strip() for i in scan_data["issues"])
+            or len({i["issue_id"] for i in scan_data["issues"]}) != len(scan_data["issues"])):
+        return {"issues": [], "verdicts": {}, "incomplete": True,
+                "scan_summary": "扫描结果缺失、重复或格式无效"}
     issues = scan_data.get("issues", []) or []
     if used_backend == "agent":
         print(f"      发现 {len(issues)} 个疑似问题（{scan_data.get('summary', '')[:80]}）")
@@ -187,6 +193,8 @@ async def run_scan_track(
     result: dict[str, Any] = {"issues": issues, "scan_summary": scan_data.get("summary", ""),
                               "clean_files": scan_data.get("clean_files", []),
                               "scan_backend": used_backend}
+    if used_backend == "agent" and (len(changed_functions) > 60 or len(diff_text) > 30000):
+        result["incomplete"] = True
     if not issues:
         result["verdicts"] = {}
         return result
@@ -209,7 +217,14 @@ async def run_scan_track(
         prompt_override=scan_gen_prompt,
     )
     manifest = _read_json(manifest_path) or {}
-    dispositions = {d.get("issue_id"): d for d in manifest.get("dispositions", []) or []}
+    entries = manifest.get("dispositions", []) if isinstance(manifest, dict) else None
+    if (not isinstance(entries, list)
+            or any(not isinstance(d, dict) or not isinstance(d.get("issue_id"), str)
+                   or not isinstance(d.get("test_function", ""), str) for d in entries)
+            or len({d["issue_id"] for d in entries}) != len(entries)):
+        result.update(incomplete=True, verdicts={}, scan_summary="问题与用例的映射无效")
+        return result
+    dispositions = {d["issue_id"]: d for d in entries}
     print(f"      生成 {len(manifest.get('test_files', []))} 个文件 / "
           f"{len(manifest.get('new_functions', []))} 个用例")
     obs.emit("stage.exit", run_id, stage="scan_gen", runs_dir=runs_dir,
@@ -239,6 +254,8 @@ async def run_scan_track(
                 json.dumps(verify_report, ensure_ascii=False, indent=1), encoding="utf-8")
         errors = [p for p in verify_report.get("problems", [])
                   if p.get("severity") == "error"]
+        if errors:
+            verify_report["verdict"] = "fail"
         print(f"      verdict={verify_report.get('verdict')}（error {len(errors)}）")
         obs.emit("stage.exit", run_id, stage="scan_verify", runs_dir=runs_dir,
                  data={"verdict": verify_report.get("verdict")})
@@ -249,9 +266,11 @@ async def run_scan_track(
     if manifest.get("test_files") and verify_report.get("verdict") == "pass":
         print("  [S4] 执行复现用例（确定性 executor，仅本轮文件）")
         obs.emit("stage.enter", run_id, stage="scan_execute", runs_dir=runs_dir)
-        bug_files = [cfg.test_dir / f for f in manifest.get("test_files", [])
-                     if (cfg.test_dir / f).exists()]
-        execution = run_tests(cfg, scan_dir, test_files=bug_files or None,
+        bug_files = repro_files(cfg.test_dir, manifest["test_files"])
+        if not bug_files:
+            result.update(incomplete=True, verdicts={}, scan_summary="复现文件缺失或越界")
+            return result
+        execution = run_tests(cfg, scan_dir, test_files=bug_files,
                               collect_coverage=False, sandbox=sandbox)
         print(f"      verdict={execution.verdict} tests={execution.tests} "
               f"fail={execution.failures} err={execution.errors}")
@@ -272,6 +291,50 @@ async def run_scan_track(
     return result
 
 
+def repro_files(directory, names):
+    if not isinstance(names, list) or not names:
+        return []
+    root = directory.resolve()
+    files = []
+    for name in names:
+        if not isinstance(name, str) or Path(name).is_absolute():
+            return []
+        path = root / name
+        if (not path.is_file() or path.is_symlink() or path.suffix != ".py"
+                or not path.resolve().is_relative_to(root)):
+            return []
+        files.append(path.resolve())
+    return files if len(set(files)) == len(files) else []
+
+
+def case_outcomes(execution, dispositions):
+    """Map only unique, executed pytest functions. Missing and ambiguous cases stay open."""
+    from .junit import read_junit
+    from collections import Counter
+    if not getattr(execution, "junit_path", None) or execution.verdict not in ("PASS", "FAIL"):
+        return {}
+    try:
+        tree, counts = read_junit(execution.junit_path)
+    except (ValueError, OSError):
+        return {}
+    cases = list(tree.iter("testcase"))
+    if (not cases or len(cases) != counts["tests"] or len(cases) != execution.tests
+            or any(sum(t.find(tag) is not None for t in cases) != counts[key]
+                   for tag, key in (("failure", "failures"), ("error", "errors"), ("skipped", "skipped")))
+            or (execution.verdict == "PASS") != (counts["failures"] + counts["errors"] == 0)):
+        return {}
+    bindings = Counter(d.get("test_function") for d in dispositions.values())
+    names = Counter(t.get("name") for t in cases)
+    outcomes = {}
+    for case in cases:
+        name = case.get("name")
+        if (not name or bindings[name] != 1 or names[name] != 1
+                or case.find("skipped") is not None or case.find("error") is not None):
+            continue
+        outcomes[name] = "FAIL" if case.find("failure") is not None else "PASS"
+    return outcomes
+
+
 def compute_verdicts(
     issues: list[dict],
     manifest: dict,
@@ -286,11 +349,12 @@ def compute_verdicts(
     2. no repro case (disposition missing or not e2e) -> inconclusive
     3. verify fail (the case itself failed static review) -> inconclusive (a case-quality issue;
        it does not tell the issue's truth; manual review must be kept)
-    4. execution result:
+    4. unique per-test JUnit result (never the aggregate verdict):
        - FAIL -> confirmed (under the positive-assertion convention, program misbehavior = defect confirmed)
        - PASS -> false_positive (program behaves correctly = defect likely a false positive)
        - not executed -> inconclusive
     """
+    outcomes = case_outcomes(execution, dispositions)
     verdicts: dict[str, dict] = {}
     for issue in issues:
         issue_id = issue.get("issue_id", "")
@@ -311,16 +375,16 @@ def compute_verdicts(
         elif execution is None:
             entry.update({"verdict": VERDICT_INCONCLUSIVE,
                           "evidence": "复现用例未被执行"})
-        elif execution.verdict == "FAIL":
+        elif outcomes.get(disp.get("test_function")) == "FAIL":
             entry.update({"verdict": VERDICT_CONFIRMED,
                           "evidence": f"复现用例 FAIL（程序表现异常）："
                                       f"failures={execution.failures} errors={execution.errors}"})
-        elif execution.verdict == "PASS":
+        elif outcomes.get(disp.get("test_function")) == "PASS":
             entry.update({"verdict": VERDICT_FALSE_POSITIVE,
                           "evidence": "复现用例 PASS（程序行为正常）"})
         else:
             entry.update({"verdict": VERDICT_INCONCLUSIVE,
-                          "evidence": f"执行异常 verdict={execution.verdict}"})
+                          "evidence": "用例缺少唯一且有效的执行证据"})
         verdicts[issue_id] = entry
     return verdicts
 
@@ -329,6 +393,8 @@ def render_scan_markdown(result: dict) -> str:
     """Render the scan-track Markdown snippet (for embedding in the MR final report)."""
     issues = result.get("issues", [])
     verdicts: dict = result.get("verdicts", {})
+    if result.get("incomplete") and not issues:
+        return "### 扫描轨结果\n\n证据不足，需补充扫描或复现报告。\n"
     if not issues:
         return ("### 扫描轨结果\n\n"
                 f"scan-agent 扫描结论：**未发现问题**。\n\n"

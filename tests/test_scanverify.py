@@ -33,6 +33,16 @@ _ISSUES = [
 ]
 
 
+def _case(tmp_path, failed):
+    result = _FakeExec("FAIL" if failed else "PASS", int(failed))
+    result.junit_path = tmp_path / "junit.xml"
+    result.tests = 1
+    child = "<failure/>" if failed else ""
+    result.junit_path.write_text(f'<testsuite tests="1" failures="{int(failed)}">'
+                                 f'<testcase name="t1">{child}</testcase></testsuite>')
+    return result
+
+
 class TestVerdicts:
     def test_unobservable_wins_first(self):
         """disposition=unobservable 优先于一切——gen 静态论证为不可观测时不看执行。"""
@@ -55,20 +65,20 @@ class TestVerdicts:
                              {"verdict": "fail"})
         assert v["ISSUE-01"]["verdict"] == VERDICT_INCONCLUSIVE
 
-    def test_exec_fail_confirmed(self):
+    def test_exec_fail_confirmed(self, tmp_path):
         """正向断言语义：复现用例 FAIL = 程序异常 = 缺陷坐实。"""
         dispositions = {"ISSUE-01": {"disposition": "e2e",
                                      "test_function": "t1"}}
         v = compute_verdicts(_ISSUES[:1], {}, dispositions,
-                             _FakeExec("FAIL", failures=1), {"verdict": "pass"})
+                             _case(tmp_path, True), {"verdict": "pass"})
         assert v["ISSUE-01"]["verdict"] == VERDICT_CONFIRMED
 
-    def test_exec_pass_false_positive(self):
+    def test_exec_pass_false_positive(self, tmp_path):
         """复现用例 PASS = 程序行为正常 = 疑似误报。"""
         dispositions = {"ISSUE-01": {"disposition": "e2e",
                                      "test_function": "t1"}}
         v = compute_verdicts(_ISSUES[:1], {}, dispositions,
-                             _FakeExec("PASS"), {"verdict": "pass"})
+                             _case(tmp_path, False), {"verdict": "pass"})
         assert v["ISSUE-01"]["verdict"] == VERDICT_FALSE_POSITIVE
 
     def test_not_executed_inconclusive(self):
@@ -78,7 +88,7 @@ class TestVerdicts:
                              {"verdict": "pass"})
         assert v["ISSUE-01"]["verdict"] == VERDICT_INCONCLUSIVE
 
-    def test_mixed_four_verdicts(self):
+    def test_mixed_four_verdicts(self, tmp_path):
         """四态混合：每条独立判定，互不影响。"""
         dispositions = {
             "ISSUE-01": {"disposition": "e2e", "test_function": "t1"},   # FAIL→confirmed
@@ -86,10 +96,15 @@ class TestVerdicts:
             "ISSUE-03": {"disposition": "unobservable", "reason": "x"},  # unobservable
             # ISSUE-04 无 disposition → inconclusive
         }
-        v = compute_verdicts(_ISSUES, {}, dispositions,
-                             _FakeExec("PASS"), {"verdict": "pass"})
-        # 执行是整体 PASS（junit 不按用例拆分时，全部 e2e 都判 fp——这里
-        # 用整体 PASS 验证：confirmed 需要 FAIL 执行）
+        report = _FakeExec("FAIL", 1)
+        report.tests = 3
+        report.junit_path = tmp_path / "mixed.xml"
+        report.junit_path.write_text(
+            '<testsuite tests="3" failures="1" skipped="1"><testcase name="t1"><failure/></testcase>'
+            '<testcase name="t2"/><testcase name="t4"><skipped/></testcase></testsuite>')
+        dispositions["ISSUE-04"] = {"disposition": "e2e", "test_function": "t4"}
+        v = compute_verdicts(_ISSUES, {}, dispositions, report, {"verdict": "pass"})
+        assert v["ISSUE-01"]["verdict"] == VERDICT_CONFIRMED
         assert v["ISSUE-02"]["verdict"] == VERDICT_FALSE_POSITIVE
         assert v["ISSUE-03"]["verdict"] == VERDICT_UNOBSERVABLE
         assert v["ISSUE-04"]["verdict"] == VERDICT_INCONCLUSIVE

@@ -37,6 +37,20 @@ from .sandbox import get_sandbox, is_isolated
 from .scanverify import render_scan_markdown, run_scan_track
 
 
+def review_reasons(scan, quality, unresolved):
+    reasons = []
+    if unresolved:
+        reasons.append("unresolved_changes")
+    if quality is not None and quality.get("status") != "passed":
+        reasons.append("quality_not_passed")
+    if scan is None or scan.get("incomplete"):
+        reasons.append("scan_incomplete")
+    elif any(scan.get("verdicts", {}).get(issue["issue_id"], {}).get("verdict") != "false_positive"
+             for issue in scan["issues"]):
+        reasons.append("scan_needs_review")
+    return reasons
+
+
 def _write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -186,10 +200,16 @@ async def run_mr_loop(
           f"（可信 {len(trusted)} / conflict {len(ex.conflict_functions)} / "
           f"unresolved_files {len(ex.unresolved_files)}）")
 
-    if not trusted and not ex.conflict_functions:
+    if not trusted and not ex.conflict_functions and not ex.unresolved_files:
         print("  [M0] diff 中无可信变更函数（可能是非 C/C++ 改动/纯格式化）")
-        summary.update({"status": "done", "exit_reason": "no_changed_functions",
+        summary.update({"status": "skipped", "exit_reason": "no_changed_functions",
                         "counts": ex.to_dict()["counts"]})
+        _write_json(master_dir / "mr_summary.json", summary)
+        return summary
+
+    if not trusted:
+        summary.update(status="partial", exit_reason="unresolved_changes",
+                       counts=ex.to_dict()["counts"])
         _write_json(master_dir / "mr_summary.json", summary)
         return summary
 
@@ -264,7 +284,8 @@ async def run_mr_loop(
                     "split": bool(rec.get("split")),
                 })
             last_run = records[-1]["state"].get("run_id") if records else None
-            baseline_from = (_last_coverage(cfg.runs_dir, last_run) or baseline_from)
+            baseline_from = (_last_coverage(cfg.runs_dir, last_run)
+                             if records and records[-1]["state"].get("status") == "done" else None)
         leaves = [b for b in summary["coverage_batches"] if not b.get("split")]
         done = sum(1 for b in leaves if b.get("status") == "done")
         print(f"\n[M2] 覆盖轨完成：{done}/{len(leaves)} 批达标"
@@ -297,6 +318,9 @@ async def run_mr_loop(
                          else ("partial" if leaves else "skipped"))
     summary["exit_reason"] = ("all_batches_met" if summary["status"] == "done"
                               else "partial_batches_not_met")
+    blockers = review_reasons(scan_result, quality_summary, bool(ex.conflict_functions or ex.unresolved_files))
+    if blockers:
+        summary.update(status="partial", exit_reason=blockers[0], review_reasons=blockers)
     _write_json(master_dir / "mr_summary.json", summary)
     report_path = master_dir / "mr_final_report.md"
     _write_mr_report(cfg, summary, ex, scan_result, report_path)

@@ -263,10 +263,14 @@ def _cmd_coverage(cfg: ProjectConfig, args) -> int:
                                 sandbox=get_sandbox(cfg))
         print(f"pytest: verdict={exec_result.verdict} tests={exec_result.tests} "
               f"fail={exec_result.failures} ({exec_result.duration_s:.1f}s)")
+        if exec_result.verdict != "PASS":
+            return 1 if exec_result.verdict == "FAIL" else 2
         cov_path = exec_result.coverage_path
+        if not cov_path or not cov_path.is_file():
+            return 2
     else:
         backend = get_backend(cfg)
-        backend.clean(cfg)
+        # Reading an existing run must not delete its counters.
         report = backend.collect(cfg, include_filter=cfg.include_globs,
                                  exclude_filter=cfg.exclude_globs)
         cov_path = Path(args.out) if args.out else cfg.workspace / "coverage.json"
@@ -274,6 +278,9 @@ def _cmd_coverage(cfg: ProjectConfig, args) -> int:
     report = CoverageReport.load(cov_path)
     print(f"\n覆盖率（{cov_path}）：")
     print(report.summary_text())
+    if not report.func_total:
+        print("无可核对的函数覆盖数据")
+        return 2
 
     if args.html:
         out_dir = _html_out_dir(cfg, None if args.html == "auto" else args.html)

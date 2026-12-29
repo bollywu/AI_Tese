@@ -527,8 +527,11 @@ async def run_loop(
         print(f"▶ [2] 基线覆盖率（复用 {baseline_from.name}，跳过全量 pytest）")
     elif existing_tests:
         print(f"▶ [2] 基线覆盖率（已有用例 {len(existing_tests)} 个）")
-        run_tests(cfg, baseline_dir, sandbox=sandbox)
-        baseline_cov_path = baseline_dir / "coverage.json"
+        baseline = run_tests(cfg, baseline_dir, sandbox=sandbox)
+        if baseline.verdict != "PASS" or not baseline.coverage_path or not baseline.coverage_path.is_file():
+            st.set_exit(runs_dir, run_id, "early_stop", "baseline_not_verified")
+            return _finalize(cfg, runs_dir, run_id)
+        baseline_cov_path = baseline.coverage_path
     else:
         print("▶ [2] 基线覆盖率（无已有用例，取 gcov 全 0 清单）")
         baseline_cov = get_backend(cfg).collect(
@@ -589,6 +592,9 @@ async def run_loop(
             gap_source_view = scope_report(gap_source, target_functions)
         else:
             gap_source_view = gap_source
+        if not gap_source_view.func_total or (target_functions and missing_targets(gap_source, target_functions)):
+            st.set_exit(runs_dir, run_id, "early_stop", "missing_coverage_targets")
+            break
         uncovered = [f.to_dict() for f in gap_source_view.uncovered_functions()]
         if not uncovered:
             # Function level fully covered. Two cases:
@@ -789,7 +795,7 @@ async def run_loop(
                            "errors": len(errors), "warns": len(problems) - len(errors),
                            "doc_gate_violations": len(doc_problems),
                            "llm_skipped": llm_skipped})
-            if report.get("verdict") == "pass":
+            if report.get("verdict") == "pass" and not errors:
                 verify_ok = True
                 print(f"      ✅ 审查通过（warn {len(problems)}）")
                 break
@@ -869,10 +875,16 @@ async def run_loop(
                                      "rejected": len(merged["rejected"])})
 
         # [f] coverage delta and state update
-        if execution.coverage_path and execution.coverage_path.exists():
-            current_full = CoverageReport.load(execution.coverage_path)
-        else:
-            current_full = gap_source
+        if execution.verdict != "PASS":
+            st.set_exit(runs_dir, run_id, "early_stop", "test_" + execution.verdict.lower())
+            break
+        if not execution.coverage_path or not execution.coverage_path.is_file():
+            st.set_exit(runs_dir, run_id, "early_stop", "coverage_missing")
+            break
+        current_full = CoverageReport.load(execution.coverage_path)
+        if not current_full.func_total or (target_functions and missing_targets(current_full, target_functions)):
+            st.set_exit(runs_dir, run_id, "early_stop", "missing_coverage_targets")
+            break
         # scope mode: threshold/display metrics all use the narrowed view (function-level
         # incremental coverage); full metrics are stored separately under full_* keys.
         if target_functions:

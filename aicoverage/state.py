@@ -132,7 +132,9 @@ def set_exit(runs_dir: Path, run_id: str, status: str, exit_reason: str,
 def check_threshold(state: dict, iter_n: int) -> bool:
     """Threshold check: func_pct and cond_pct both meet their thresholds."""
     current = next((it for it in state["iterations"] if it["iter"] == iter_n), None)
-    if not current:
+    if not current or current.get("execute_verdict") != "PASS":
+        return False
+    if not current.get("coverage_after", {}).get("func_total", 0):
         return False
     cov_after = current.get("coverage_after", {})
     thresholds = state["thresholds"]
