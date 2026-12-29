@@ -27,6 +27,7 @@ import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from .tools import executable
 
 
 # ── 数据模型 ────────────────────────────────────────────────────────
@@ -329,6 +330,7 @@ def collect(
     gcno_files = find_gcno_files(source_root)
     if not gcno_files:
         return report
+    gcov_bin = executable(gcov_bin, root=source_root)
 
     # Unit-test source detection: .gcno under ut_dir (e.g. .aicoverage/ut/) belongs to
     # unit-test driver artifacts. Functions hit but E2E-missed (outside ut dir)

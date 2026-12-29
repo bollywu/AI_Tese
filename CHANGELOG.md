@@ -21,3 +21,5 @@
 - S4 固定工具路径并校验 Git 版本，CI 纳入 CodeGraph、完整静态检查和显式分级回环验证。
 
 - S5 [复核和验收记录](docs/SECURITY_VERIFICATION.md)汇总代码验收点、分级压测、依赖核对、扫描分类及升级注意事项。
+
+- L1-01 逐项复核低危提示，固定 CodeGraph、OCR、ctags、Go、gcov 及测试解释器路径，拒绝相对 PATH 工具劫持；ctags 参数分隔；合成进程测试添加超时及预期退出码校验。

@@ -86,19 +86,19 @@ class TestCoverageReport:
         # 用 -c 分步编译（.gcno 命名跟随 -o 的对象文件名，与真实 libtool 行为一致）
         exe_a = src_root / "lib" / ".libs" / "foo_a"
         sp.run([gcc, "--coverage", "-O0", "-g", "-c", "../foo.c", "-o", "foo.o"],
-               check=True, capture_output=True, cwd=exe_a.parent)
+               check=True, capture_output=True, timeout=60, cwd=exe_a.parent)
         sp.run([gcc, "--coverage", "foo.o", "-o", "foo_a"],
-               check=True, capture_output=True, cwd=exe_a.parent)
-        sp.run(["./foo_a", "run"], cwd=exe_a.parent, capture_output=True)
+               check=True, capture_output=True, timeout=60, cwd=exe_a.parent)
+        assert sp.run([str((exe_a.parent / "foo_a").resolve()), "run"], cwd=exe_a.parent, capture_output=True, timeout=30).returncode == 3
         assert (exe_a.parent / "foo.gcno").exists()
         assert (exe_a.parent / "foo.gcda").exists()
 
         # 变体 B（lib/ 顶层，同 basename foo.gcno）：只编译不执行 → 无 .gcda
         exe_b = src_root / "lib" / "foo_b"
         sp.run([gcc, "--coverage", "-O0", "-g", "-c", "foo.c", "-o", "foo.o"],
-               check=True, capture_output=True, cwd=exe_b.parent)
+               check=True, capture_output=True, timeout=60, cwd=exe_b.parent)
         sp.run([gcc, "--coverage", "foo.o", "-o", "foo_b"],
-               check=True, capture_output=True, cwd=exe_b.parent)
+               check=True, capture_output=True, timeout=60, cwd=exe_b.parent)
         assert (src_root / "lib" / "foo.gcno").exists()
         assert not (src_root / "lib" / "foo.gcda").exists()
 
@@ -151,12 +151,12 @@ class TestCoverageReport:
             d = lib / f"v{i:02d}"
             d.mkdir()
             sp.run([gcc, "--coverage", "-O0", "-g", "-c", "../foo.c", "-o", "foo.o"],
-                   check=True, capture_output=True, cwd=d)
+                   check=True, capture_output=True, timeout=60, cwd=d)
             sp.run([gcc, "--coverage", "foo.o", "-o", "foo_bin"],
-                   check=True, capture_output=True, cwd=d)
+                   check=True, capture_output=True, timeout=60, cwd=d)
             assert (d / "foo.gcno").exists()
             if i == n - 1:
-                sp.run(["./foo_bin", "run"], cwd=d, capture_output=True)
+                assert sp.run([str((d / "foo_bin").resolve()), "run"], cwd=d, capture_output=True, timeout=30).returncode == 3
                 assert (d / "foo.gcda").exists()
             else:
                 assert not (d / "foo.gcda").exists()

@@ -9,10 +9,10 @@ import pytest
 def test_without_sdk():
     subprocess.run([sys.executable, "-S", "-c",
                     "import aicoverage.cli, aicoverage.runner, aicoverage.agents"],
-                   cwd=Path(__file__).resolve().parents[1], check=True)
+                   cwd=Path(__file__).resolve().parents[1], check=True, timeout=30)
     for command in ("loop", "mr", "report"):
         subprocess.run([sys.executable, "-S", "-m", "aicoverage", command, "--help"],
-                       cwd=Path(__file__).resolve().parents[1], check=True, capture_output=True)
+                       cwd=Path(__file__).resolve().parents[1], check=True, capture_output=True, timeout=30)
 
 
 def test_deleted_path_still_scanned(monkeypatch, capsys):

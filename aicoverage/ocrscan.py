@@ -30,6 +30,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from .tools import installed
 from typing import Any
 
 #: Common container field names for OCR's "issue list" in comment JSON (probed by priority)
@@ -58,7 +59,11 @@ class OcrNotConfigured(RuntimeError):
 
 
 def is_ocr_available() -> bool:
-    return shutil.which("ocr") is not None
+    try:
+        installed("ocr")
+        return True
+    except FileNotFoundError:
+        return False
 
 
 def _ocr_config_file() -> Path:
@@ -198,7 +203,7 @@ def run_ocr_review(
     out = output_path or (source_path / ".aicoverage" / "ocr_review.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
-        "ocr", "review",
+        installed("ocr"), "review",
         "--from", base_ref, "--to", head_ref,
         "--format", "json", "--output", str(out),
         "--audience", "agent",       # programmatic call: summary only; progress via stderr

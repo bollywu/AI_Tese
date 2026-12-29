@@ -21,7 +21,7 @@ from aicoverage.tools import installed
 
 
 def _git(cwd: Path, *args: str) -> None:
-    sp.run([installed("git"), *args], cwd=str(cwd), check=True, capture_output=True)
+    sp.run([installed("git"), *args], cwd=str(cwd), check=True, capture_output=True, timeout=60)
 
 
 def _init_repo(root: Path) -> None:

@@ -25,6 +25,7 @@ import subprocess
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
+from .tools import installed, executable
 
 
 class CodeGraphNotAvailable(RuntimeError):
@@ -35,15 +36,14 @@ class CodeGraphNotAvailable(RuntimeError):
 
 def _resolve_binary() -> str:
     configured = os.environ.get("CODEGRAPH_BIN", "").strip()
-    if configured and Path(configured).exists():
-        return configured
-    found = shutil.which("codegraph")
-    if found:
-        return found
-    raise CodeGraphNotAvailable(
-        "未找到 codegraph CLI。请设置环境变量 CODEGRAPH_BIN 指向可执行文件，"
-        "或参考 https://github.com/colbymchenry/codegraph 安装。"
-    )
+    try:
+        if configured:
+            if not Path(configured).is_absolute():
+                raise ValueError("CODEGRAPH_BIN must be an absolute executable path")
+            return executable(configured)
+        return installed("codegraph")
+    except (OSError, ValueError) as e:
+        raise CodeGraphNotAvailable("未找到可信的 CodeGraph 路径，请安装 CLI 或配置绝对路径") from e
 
 
 def _run_json(args: list[str], cwd: Path, timeout: int = 30) -> dict:

@@ -20,6 +20,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass, replace
 from pathlib import Path
+from ..tools import executable
 
 from ..gcov import CoverageReport, FileCov, FunctionCov
 from .base import BackendNotReady, CoverageBackend
@@ -53,17 +54,21 @@ class GoBackend(CoverageBackend):
     name = "go"
 
     def _go_bin(self, cfg) -> str:
-        return getattr(cfg, "go_bin", "") or shutil.which("go") or "go"
+        return executable(getattr(cfg, "go_bin", "") or "go", root=cfg.source_path)
 
     def _ensure_go(self, cfg):
-        if shutil.which(self._go_bin(cfg)) is None:
+        try:
+            self._go_bin(cfg)
+        except FileNotFoundError:
             raise BackendNotReady(
                 "go",
                 "本机未安装 Go 工具链（需 ≥1.20 支持 `go build -cover` / `go tool covdata`）。"
                 "请安装 Go 后再运行，或先为 C/C++ 目标使用默认 gcov 后端。")
 
     def verify_build(self, cfg) -> list[str]:
-        if shutil.which(self._go_bin(cfg)) is None:
+        try:
+            self._go_bin(cfg)
+        except FileNotFoundError:
             return ["本机未安装 Go 工具链，Go 目标的构建/采集需安装 go≥1.20"]
         return []
 
